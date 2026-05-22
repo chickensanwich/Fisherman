@@ -92,7 +92,7 @@ async function initApp() {
     if (user && user.fishermanId) {
         currentFishermanId = user.fishermanId;
         showChatInterface();
-        if (userNameDisplay) userNameDisplay.textContent = user.name || "Fisherfolk";
+        if (userNameDisplay) userNameDisplay.textContent = user.name || "মৎস্যজীবী";
         await loadUserChats();
         currentChatId = null;
     } else {
@@ -127,13 +127,13 @@ async function speakMessage(text, btn) {
         if (match) utterance.voice = match;
 
         btn.classList.add('speaking');
-        btn.title     = 'Stop reading';
+        btn.title     = 'পড়া বন্ধ করুন';
         btn.innerHTML = '<i class="fas fa-stop-circle"></i>';
         activeSpeakBtn = btn;
 
         utterance.onend = utterance.onerror = () => {
             btn.classList.remove('speaking');
-            btn.title     = 'Read aloud';
+            btn.title     = 'শুনুন';
             btn.innerHTML = '<i class="fas fa-volume-up"></i>';
             if (activeSpeakBtn === btn) activeSpeakBtn = null;
         };
@@ -168,7 +168,7 @@ async function openVoicePopup() {
     if (!voicePopup || !overlay) return;
     voicePopup.classList.remove('hidden');
     overlay.classList.remove('hidden');
-    liveTranscriptEl.textContent = 'Initializing mic...';
+    liveTranscriptEl.textContent = 'মাইক্রোফোন চালু হচ্ছে...';
     voiceSendBtn.classList.add('hidden');
 
     try {
@@ -181,7 +181,7 @@ async function openVoicePopup() {
         };
 
         mediaRecorder.onstop = async () => {
-            liveTranscriptEl.textContent   = 'Transcribing... please wait';
+            liveTranscriptEl.textContent   = 'প্রতিলিপি (Transcribe) করা হচ্ছে... অনুগ্রহ করে অপেক্ষা করুন';
             liveTranscriptEl.style.opacity = '0.7';
             voiceMicActive.classList.remove('listening');
             const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
@@ -191,13 +191,13 @@ async function openVoicePopup() {
 
         mediaRecorder.start();
         isRecording = true;
-        liveTranscriptEl.textContent   = 'Listening...';
+        liveTranscriptEl.textContent   = 'শুনছি...';
         liveTranscriptEl.style.opacity = '0.5';
         voiceMicActive.classList.add('listening');
 
     } catch (err) {
         console.error("Error accessing mic:", err);
-        liveTranscriptEl.textContent = 'Microphone access denied.';
+        liveTranscriptEl.textContent = 'মাইক্রোফোন ব্যবহারের অনুমতি দেওয়া হয়নি।';
         voiceMicActive.classList.remove('listening');
     }
 }
@@ -235,17 +235,17 @@ async function processAudioWithGoogleSTT(audioBlob) {
             liveTranscriptEl.style.opacity = '1';
             voiceSendBtn.classList.remove('hidden');
         } else {
-            liveTranscriptEl.textContent = 'Could not hear you clearly. Try recording again.';
+            liveTranscriptEl.textContent = 'আপনার কথা পরিষ্কারভাবে শোনা যায়নি। অনুগ্রহ করে আবার রেকর্ড করুন।';
         }
     } catch (err) {
         console.error(err);
         finishTranscribeProgress();
-        liveTranscriptEl.textContent = 'Server error during transcription.';
+        liveTranscriptEl.textContent = 'প্রতিলিপি করার সময় সার্ভারে ত্রুটি ঘটেছে।';
     }
 }
 
 function startTranscribeProgress() {
-    liveTranscriptEl.textContent   = 'Transcribing...';
+    liveTranscriptEl.textContent   = 'প্রতিলিপি করা হচ্ছে...';
     liveTranscriptEl.style.opacity = '0.7';
 
     let bar = document.getElementById('transcribe-progress');
@@ -254,7 +254,7 @@ function startTranscribeProgress() {
         bar.id        = 'transcribe-progress';
         bar.innerHTML = `
             <div id="transcribe-progress-fill"></div>
-            <span id="transcribe-progress-label">Transcribing...</span>`;
+            <span id="transcribe-progress-label">প্রতিলিপি করা হচ্ছে...</span>`;
         liveTranscriptEl.insertAdjacentElement('afterend', bar);
     }
 
@@ -264,11 +264,11 @@ function startTranscribeProgress() {
     bar.style.display = 'block';
 
     const steps = [
-        { pct: 15, label: 'Uploading audio...',    delay: 300  },
-        { pct: 40, label: 'Processing speech...',  delay: 1200 },
-        { pct: 65, label: 'Recognising words...',  delay: 2200 },
-        { pct: 85, label: 'Almost done...',        delay: 3500 },
-        { pct: 90, label: 'Finalising...',         delay: 5000 },
+        { pct: 15, label: 'অডিও আপলোড করা হচ্ছে...',    delay: 300  },
+        { pct: 40, label: 'ভয়েস প্রসেস করা হচ্ছে...',  delay: 1200 },
+        { pct: 65, label: 'শব্দ সনাক্ত করা হচ্ছে...',  delay: 2200 },
+        { pct: 85, label: 'প্রায় শেষ...',        delay: 3500 },
+        { pct: 90, label: 'চূড়ান্ত করা হচ্ছে...',         delay: 5000 },
     ];
     steps.forEach(({ pct, label: text, delay }) => {
         setTimeout(() => {
@@ -286,7 +286,7 @@ function finishTranscribeProgress() {
     const label = document.getElementById('transcribe-progress-label');
     if (!fill) return;
     fill.style.width = '100%';
-    if (label) label.textContent = 'Done!';
+    if (label) label.textContent = 'সম্পন্ন হয়েছে!';
     setTimeout(() => { if (bar) bar.style.display = 'none'; }, 600);
 }
 
@@ -305,7 +305,7 @@ function closeVoicePopup() {
 
 function sendVoiceMessage() {
     const textToSend = liveTranscriptEl.textContent.trim();
-    if (!textToSend || textToSend === 'Listening...' || textToSend.includes('Transcribing')) return;
+    if (!textToSend || textToSend === 'শুনছি...' || textToSend.includes('প্রতিলিপি')) return;
     closeVoicePopup();
     chatInput.value = textToSend;
     chatForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
@@ -320,7 +320,7 @@ async function handleLogin(e) {
     e.preventDefault();
     const fishermanId = document.getElementById('login-fisherman-id').value.trim();
     const password    = document.getElementById('login-password').value.trim();
-    if (!fishermanId || !password) { alert("Please enter Fisherfolk ID and Password"); return; }
+    if (!fishermanId || !password) { alert("অনুগ্রহ করে মৎস্যজীবী আইডি এবং পাসওয়ার্ড লিখুন"); return; }
 
     try {
         const res = await fetch(`${BACKEND_URL}/login`, {
@@ -330,18 +330,18 @@ async function handleLogin(e) {
         });
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
-            throw new Error(err.detail || "Invalid credentials");
+            throw new Error(err.detail || "ভুল তথ্য দেওয়া হয়েছে");
         }
         const user = await res.json();
         currentFishermanId = user.fishermanId;
         localStorage.setItem('currentUser', JSON.stringify(user));
-        if (userNameDisplay) userNameDisplay.textContent = user.name || "Fisherfolk";
+        if (userNameDisplay) userNameDisplay.textContent = user.name || "মৎস্যজীবী";
         showChatInterface();
         await loadUserChats();
         startNewChatUI();
-        appendSystemMessage("Welcome back!");
+        appendSystemMessage("আপনাকে পুনরায় স্বাগতম!");
     } catch (err) {
-        alert("Login failed: " + err.message);
+        alert("প্রবেশ করতে ব্যর্থ হয়েছে: " + err.message);
     }
 }
 
@@ -354,12 +354,12 @@ async function handleSignup(e) {
     const password        = document.getElementById('signup-password').value.trim();
     const confirmPassword = document.getElementById('signup-confirm-password').value.trim();
 
-    if (!country) { alert("Please select a country"); return; }
-    if (password.length < 8) { alert("Password must be at least 8 characters long"); return; }
-    if (password !== confirmPassword) { alert("Passwords do not match!"); return; }
+    if (!country) { alert("অনুগ্রহ করে একটি দেশ নির্বাচন করুন"); return; }
+    if (password.length < 8) { alert("পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে"); return; }
+    if (password !== confirmPassword) { alert("পাসওয়ার্ড মিলছে না!"); return; }
 
     const idRegex = /^[a-zA-Z0-9]+$/;
-    if (!idRegex.test(fishermanId)) { alert("Fisherfolk ID must contain only letters and numbers"); return; }
+    if (!idRegex.test(fishermanId)) { alert("মৎস্যজীবী আইডিতে শুধুমাত্র ইংরেজি অক্ষর এবং সংখ্যা থাকতে হবে"); return; }
 
     try {
         const res = await fetch(`${BACKEND_URL}/signup`, {
@@ -369,13 +369,13 @@ async function handleSignup(e) {
         });
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
-            throw new Error(err.detail || "Registration failed");
+            throw new Error(err.detail || "নিবন্ধন ব্যর্থ হয়েছে");
         }
-        alert("Account submitted! Please wait for admin approval before logging in.");
+        alert("অ্যাকাউন্ট জমা দেওয়া হয়েছে! প্রবেশ করার আগে অনুগ্রহ করে অ্যাডমিনের অনুমোদনের জন্য অপেক্ষা করুন।");
         showLogin();
         signupForm.reset();
     } catch (err) {
-        alert("Signup failed: " + err.message);
+        alert("নিবন্ধন করতে ব্যর্থ হয়েছে: " + err.message);
     }
 }
 
@@ -425,15 +425,23 @@ async function loadUserChats() {
 
 function renderChatHistory(chats) {
     chatHistory.innerHTML = '';
-    chats.forEach(chat => {
+    
+    // Sort chats: pinned chats come first (true over false)
+    const sortedChats = [...chats].sort((a, b) => {
+        const aPinned = a.pinned || false;
+        const bPinned = b.pinned || false;
+        return bPinned - aPinned; 
+    });
+
+    sortedChats.forEach(chat => {
         const item = document.createElement('div');
         item.classList.add('chat-item');
         if (chat.chat_id === currentChatId) item.classList.add('active');
 
-        const pinIcon = chat.pinned ? '📌 ' : '';
+        const pinIcon = chat.pinned ? '\u{1F4CC}' : '';
         item.innerHTML = `
         <i class="fas fa-comment"></i>
-        <div class="chat-item-title">${pinIcon}${chat.title || 'New Chat'}</div>
+        <div class="chat-item-title">${pinIcon}${chat.title || 'নতুন চ্যাট'}</div>
         <button class="menu-dots" onclick="event.stopPropagation(); showChatMenu(this.parentElement, '${chat.chat_id}', ${chat.pinned || false})">⋮</button>`;
 
         item.addEventListener('click', () => loadChat(chat.chat_id));
@@ -460,8 +468,8 @@ async function loadChat(chatId) {
             const welcomeDiv = document.createElement('div');
             welcomeDiv.classList.add('welcome-message');
             welcomeDiv.innerHTML = `
-<h1>How can I assist you today?</h1>
-<p>Send your first message to start the conversation...</p>`;
+<h1>আজ আমি আপনাকে কীভাবে সাহায্য করতে পারি?</h1>
+<p>কথোপকথন শুরু করতে আপনার প্রথম মেসেজটি পাঠান...</p>`;
             chatMessages.appendChild(welcomeDiv);
         } else {
             chat.messages.forEach(msg => addMessage(msg.content, msg.sender));
@@ -500,8 +508,8 @@ function startNewChatUI() {
     const welcomeDiv       = document.createElement('div');
     welcomeDiv.classList.add('welcome-message');
     welcomeDiv.innerHTML   = `
-<h1>How can I assist you today?</h1>
-<p>Send your first message to create the chat...</p>`;
+<h1>আজ আমি আপনাকে কীভাবে সাহায্য করতে পারি?</h1>
+<p>কথোপকথন শুরু করতে আপনার প্রথম মেসেজটি পাঠান...</p>`;
     chatMessages.appendChild(welcomeDiv);
     document.querySelectorAll('.chat-item').forEach(item => item.classList.remove('active'));
 }
@@ -515,7 +523,7 @@ async function deleteChat(chatId) {
             headers: authHeaders()
         });
         if (!res.ok) {
-            if (res.status === 404) { alert("Chat not found."); return; }
+            if (res.status === 404) { alert("চ্যাটটি পাওয়া যায়নি।"); return; }
             if (res.status === 401 || res.status === 403) { logout(); return; }
             throw new Error(`HTTP ${res.status}`);
         }
@@ -525,14 +533,14 @@ async function deleteChat(chatId) {
             const welcomeDiv       = document.createElement('div');
             welcomeDiv.classList.add('welcome-message');
             welcomeDiv.innerHTML   = `
-<h1>How can I assist you today?</h1>
-<p>Send your first message to create the chat...</p>`;
+<h1>আজ আমি আপনাকে কীভাবে সাহায্য করতে পারি?</h1>
+<p>কথোপকথন শুরু করতে আপনার প্রথম মেসেজটি পাঠান...</p>`;
             chatMessages.appendChild(welcomeDiv);
         }
         await loadUserChats();
     } catch (e) {
         console.error("Failed to delete chat:", e);
-        alert("Could not delete the chat. Please try again.");
+        alert("চ্যাটটি মুছে ফেলা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।");
     }
 }
 
@@ -545,10 +553,10 @@ function showChatMenu(chatItem, chatId, isPinned) {
     const menu     = document.createElement('div');
     menu.className = 'chat-dropdown show';
     menu.innerHTML = `
-        <button class="menu-rename"><i class="fas fa-pencil-alt"></i> Rename</button>
-        <button class="menu-pin"><i class="fas fa-thumbtack"></i> ${isPinned ? 'Unpin' : 'Pin'}</button>
-        <button class="menu-share"><i class="fas fa-share-alt"></i> Share</button>
-        <button class="menu-delete"><i class="fas fa-trash"></i> Delete</button>`;
+        <button class="menu-rename"><i class="fas fa-pencil-alt"></i> নাম পরিবর্তন</button>
+        <button class="menu-pin"><i class="fas fa-thumbtack"></i> ${isPinned ? 'আনপিন করুন' : 'পিন করুন'}</button>
+        <button class="menu-share"><i class="fas fa-share-alt"></i> শেয়ার করুন</button>
+        <button class="menu-delete"><i class="fas fa-trash"></i> মুছে ফেলুন</button>`;
 
     chatItem.appendChild(menu);
     chatItem.classList.add('menu-open');
@@ -557,7 +565,7 @@ function showChatMenu(chatItem, chatId, isPinned) {
     menu.querySelector('.menu-rename').addEventListener('click', (e) => { e.stopImmediatePropagation(); cleanupMenu(); renameChat(chatId); });
     menu.querySelector('.menu-pin').addEventListener('click',    (e) => { e.stopImmediatePropagation(); cleanupMenu(); togglePin(chatId, !isPinned); });
     menu.querySelector('.menu-share').addEventListener('click',  (e) => { e.stopImmediatePropagation(); cleanupMenu(); shareChat(chatId); });
-    menu.querySelector('.menu-delete').addEventListener('click', (e) => { e.stopImmediatePropagation(); cleanupMenu(); if (confirm('Delete this chat permanently?')) deleteChat(chatId); });
+    menu.querySelector('.menu-delete').addEventListener('click', (e) => { e.stopImmediatePropagation(); cleanupMenu(); if (confirm('আপনি কি এই চ্যাটটি স্থায়ীভাবে মুছে ফেলতে চান?')) deleteChat(chatId); });
 
     const closeHandler = (e) => { if (!chatItem.contains(e.target)) cleanupMenu(); };
     setTimeout(() => document.addEventListener('click', closeHandler), 10);
@@ -577,13 +585,13 @@ async function togglePin(chatId, newPinnedState) {
             headers: authHeaders({ 'Content-Type': 'application/json' }),
             body:    JSON.stringify({ pinned: newPinnedState })
         });
-        if (res.ok) { await loadUserChats(); } else { alert("Failed to pin/unpin chat."); }
-    } catch (e) { console.error(e); alert("Could not update pin status."); }
+        if (res.ok) { await loadUserChats(); } else { alert("পিন স্ট্যাটাস পরিবর্তন করা সম্ভব হয়নি।"); }
+    } catch (e) { console.error(e); alert("পিন স্ট্যাটাস পরিবর্তন করা সম্ভব হয়নি।"); }
 }
 
 // ==================== RENAME CHAT ====================
 async function renameChat(chatId) {
-    const newTitle = prompt("Enter new title for this chat:", "");
+    const newTitle = prompt("এই চ্যাটের জন্য একটি নতুন নাম লিখুন:", "");
     if (!newTitle || newTitle.trim() === "") return;
     try {
         const res = await fetch(`${BACKEND_URL}/chats/${chatId}/title`, {
@@ -591,8 +599,8 @@ async function renameChat(chatId) {
             headers: authHeaders({ 'Content-Type': 'application/json' }),
             body:    JSON.stringify({ title: newTitle.trim() })
         });
-        if (res.ok) { await loadUserChats(); } else { alert("Failed to rename chat."); }
-    } catch (e) { console.error(e); alert("Could not rename the chat."); }
+        if (res.ok) { await loadUserChats(); } else { alert("চ্যাটের নাম পরিবর্তন করা যায়নি।"); }
+    } catch (e) { console.error(e); alert("চ্যাটের নাম পরিবর্তন করা যায়নি।"); }
 }
 
 // ==================== SHARE CHAT ====================
@@ -604,20 +612,20 @@ async function shareChat(chatId) {
         if (!res.ok) throw new Error("Failed to load chat");
         const chat = await res.json();
 
-        let shareText = ` ${chat.title || 'Fisherfolk Chatbot Conversation'}\n\n`;
+        let shareText = ` ${chat.title || 'মৎস্যজীবী চ্যাটবট কথোপকথন'}\n\n`;
         if (chat.messages && chat.messages.length > 0) {
             chat.messages.forEach(msg => {
-                const sender = msg.sender === 'user' ? 'You' : 'Fisherfolk Bot';
+                const sender = msg.sender === 'user' ? 'আপনি' : 'মৎস্যজীবী চ্যাটবট';
                 shareText   += `${sender}: ${msg.content}\n\n`;
             });
         }
-        shareText += `\n Shared from Fisherfolk Chatbot`;
+        shareText += `\n মৎস্যজীবী চ্যাটবট থেকে শেয়ার করা হয়েছে`;
 
         const encodedText = encodeURIComponent(shareText);
         const modal       = document.createElement('div');
         modal.className   = 'share-modal';
         modal.innerHTML   = `
-            <h3>Share Chat</h3>
+            <h3>চ্যাট শেয়ার করুন</h3>
             <div class="share-options">
                 <a href="https://wa.me/?text=${encodedText}" target="_blank" class="share-btn">
                     <img src="https://cdn.simpleicons.org/whatsapp/25D366" alt="WhatsApp" width="56" height="56">
@@ -633,10 +641,10 @@ async function shareChat(chatId) {
                 </a>
             </div>
             <div class="copy-option">
-                <button id="share-copy-btn"><i class="fas fa-copy"></i> Copy text</button>
+                <button id="share-copy-btn"><i class="fas fa-copy"></i> লেখা কপি করুন</button>
             </div>
             <div style="text-align:center; margin-top:12px;">
-                <button class="btn-secondary" style="font-size:13px; padding:6px 16px;" id="share-close-btn">Close</button>
+                <button class="btn-secondary" style="font-size:13px; padding:6px 16px;" id="share-close-btn">বন্ধ করুন</button>
             </div>`;
 
         document.body.appendChild(modal);
@@ -644,8 +652,8 @@ async function shareChat(chatId) {
 
         modal.querySelector('#share-copy-btn').addEventListener('click', () => {
             navigator.clipboard.writeText(shareText)
-                .then(() => alert('Copied to clipboard!'))
-                .catch(() => alert('Copy failed. Please select and copy manually.'));
+                .then(() => alert('ক্লিপবোর্ডে কপি করা হয়েছে!'))
+                .catch(() => alert('কপি করা যায়নি। অনুগ্রহ করে নিজে সিলেক্ট করে কপি করুন।'));
         });
         modal.querySelector('#share-close-btn').addEventListener('click', () => {
             modal.remove();
@@ -653,7 +661,7 @@ async function shareChat(chatId) {
         });
     } catch (e) {
         console.error("Share failed:", e);
-        alert("Could not share the chat.");
+        alert("চ্যাটটি শেয়ার করা সম্ভব হয়নি।");
     }
 }
 
@@ -665,7 +673,7 @@ async function handleChatSubmit(e) {
 
     if (!currentChatId) {
         await createNewChat();
-        if (!currentChatId) { alert("Failed to create a new chat. Please try again."); return; }
+        if (!currentChatId) { alert("নতুন চ্যাট তৈরি করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"); return; }
     }
 
     addMessage(message, 'user');
@@ -677,7 +685,7 @@ async function handleChatSubmit(e) {
 async function sendMessageToBackend(message) {
     if (!currentFishermanId || !currentChatId) {
         removeTypingIndicator();
-        addMessage("Please login and create a new chat first.", 'bot');
+        addMessage("অনুগ্রহ করে প্রথমে প্রবেশ (Login) করুন এবং একটি নতুন চ্যাট তৈরি করুন।", 'bot');
         return;
     }
 
@@ -702,7 +710,7 @@ async function sendMessageToBackend(message) {
     } catch (err) {
         removeTypingIndicator();
         console.error("Chat request failed:", err);
-        addMessage("Couldn't reach the chatbot server. Please ensure the backend is running.", 'bot');
+        addMessage("চ্যাটবট সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না। অনুগ্রহ করে নিশ্চিত করুন যে ব্যাকএন্ড চালু আছে।", 'bot');
     }
 }
 
@@ -738,7 +746,7 @@ function addMessage(content, sender) {
         const readAloudBtn = document.createElement('button');
         readAloudBtn.classList.add('feedback-btn', 'read-aloud-btn');
         readAloudBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
-        readAloudBtn.title     = 'Read aloud';
+        readAloudBtn.title     = 'শুনুন';
         readAloudBtn.addEventListener('click', () => speakMessage(content, readAloudBtn));
 
         feedbackDiv.appendChild(thumbsUpBtn);
@@ -748,27 +756,6 @@ function addMessage(content, sender) {
     }
 
     chatMessages.appendChild(messageDiv);
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-function showTypingIndicator() {
-    const typingDiv = document.createElement('div');
-    typingDiv.classList.add('message', 'bot-message', 'typing-indicator');
-    typingDiv.innerHTML = `<span></span><span></span><span></span>`;
-    chatMessages.appendChild(typingDiv);
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-function removeTypingIndicator() {
-    const typing = document.querySelector('.typing-indicator');
-    if (typing) typing.remove();
-}
-
-function appendSystemMessage(text) {
-    const sysMsg = document.createElement("div");
-    sysMsg.classList.add("message", "bot-message");
-    sysMsg.innerHTML = `<div class="message-content">${text}</div>`;
-    chatMessages.appendChild(sysMsg);
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
@@ -829,7 +816,7 @@ async function handleFeedbackSubmit(e) {
     const userQuestion    = feedbackPopup.dataset.userQuestion || '';
     await sendFeedbackToBackend({ type: "negative", reason, comments, message: reportedMessage, userQuestion });
     closeFeedbackPopup();
-    alert('Thank you for your feedback!');
+    alert('আপনার মূল্যবান মতামতের জন্য ধন্যবাদ!');
 }
 
 function closeFeedbackPopup() {
@@ -877,6 +864,27 @@ function searchChatHistory() {
     });
 }
 
+function showTypingIndicator() {
+    const typingDiv = document.createElement('div');
+    typingDiv.classList.add('message', 'bot-message', 'typing-indicator');
+    typingDiv.innerHTML = `<span></span><span></span><span></span>`;
+    chatMessages.appendChild(typingDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function removeTypingIndicator() {
+    const typing = document.querySelector('.typing-indicator');
+    if (typing) typing.remove();
+}
+
+function appendSystemMessage(text) {
+    const sysMsg = document.createElement("div");
+    sysMsg.classList.add("message", "bot-message");
+    sysMsg.innerHTML = `<div class="message-content">${text}</div>`;
+    chatMessages.appendChild(sysMsg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
 // Expose global functions used by inline onclick handlers
 window.togglePasswordVisibility = togglePasswordVisibility;
 window.showSignup               = showSignup;
@@ -884,6 +892,7 @@ window.showLogin                = showLogin;
 window.logout                   = logout;
 window.closeFeedbackPopup       = closeFeedbackPopup;
 window.toggleProfileMenu        = toggleProfileMenu;
+
 // ==================== CONTRIBUTE TO KNOWLEDGE GRAPH ====================
 let contribMediaRecorder = null;
 let contribAudioChunks = [];
@@ -943,7 +952,7 @@ function clearContribFields() {
     if (el) el.value = '';
   });
   const transcript = document.getElementById('contrib-live-transcript');
-  if (transcript) { transcript.textContent = 'Press the mic to start...'; transcript.style.opacity = '0.5'; }
+  if (transcript) { transcript.textContent = 'শুরু করতে মাইক চাপুন...'; transcript.style.opacity = '0.5'; }
   document.getElementById('contrib-use-transcript-btn')?.classList.add('hidden');
 }
 
@@ -963,7 +972,7 @@ async function startContribMic() {
     contribMediaRecorder = new MediaRecorder(stream);
     contribMediaRecorder.ondataavailable = e => { if (e.data.size > 0) contribAudioChunks.push(e.data); };
     contribMediaRecorder.onstop = async () => {
-      transcript.textContent = 'Transcribing...';
+      transcript.textContent = 'প্রতিলিপি করা হচ্ছে...';
       transcript.style.opacity = '0.7';
       micBtn.classList.remove('listening');
       const blob = new Blob(contribAudioChunks, { type: 'audio/webm' });
@@ -972,13 +981,13 @@ async function startContribMic() {
     };
     contribMediaRecorder.start();
     contribIsRecording = true;
-    transcript.textContent = 'Listening...';
+    transcript.textContent = 'শুনছি...';
     transcript.style.opacity = '0.5';
     micBtn.classList.add('listening');
     micBtn.setAttribute('aria-label', 'Stop recording');
   } catch (err) {
     console.error('Contrib mic error:', err);
-    transcript.textContent = 'Microphone access denied.';
+    transcript.textContent = 'মাইক্রোফোন ব্যবহারের অনুমতি দেওয়া হয়নি।';
   }
 }
 
@@ -1010,7 +1019,7 @@ async function transcribeContribAudio(audioBlob) {
       transcript.style.opacity = '1';
       useBtn.classList.remove('hidden');
     } else {
-      transcript.textContent = 'Could not hear clearly. Try again.';
+      transcript.textContent = 'আপনার কথা পরিষ্কারভাবে শোনা যায়নি। অনুগ্রহ করে আবার রেকর্ড করুন।';
     }
   } catch (err) {
     console.error(err);
@@ -1020,7 +1029,7 @@ async function transcribeContribAudio(audioBlob) {
 
 function useContribTranscript() {
   const text = document.getElementById('contrib-live-transcript').textContent.trim();
-  if (!text || text.includes('Listening') || text.includes('Transcribing') || text.includes('Press the mic')) return;
+  if (!text || text.includes('শুনছি') || text.includes('প্রতিলিপি') || text.includes('মাইক চাপুন')) return;
   const ctxEl = document.getElementById('contrib-context');
   if (ctxEl) ctxEl.value = text;
   switchContributeTab('text');
@@ -1040,12 +1049,12 @@ async function submitContribution() {
   if (!subject || !relation || !object_) {
     statusMsg.style.display  = 'block';
     statusMsg.style.color    = 'var(--danger-color)';
-    statusMsg.textContent    = 'Please fill in Subject, Relationship, and Object.';
+    statusMsg.textContent    = 'অনুগ্রহ করে বিষয় (Subject), সম্পর্ক (Relationship) এবং অবজেক্ট (Object) পূরণ করুন।';
     return;
   }
 
   submitBtn.disabled  = true;
-  submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+  submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> জমা দেওয়া হচ্ছে...';
   statusMsg.style.display = 'none';
 
   try {
@@ -1057,20 +1066,20 @@ async function submitContribution() {
     const data = await res.json();
     if (res.ok) {
       statusMsg.style.color   = 'var(--secondary-color)';
-      statusMsg.textContent   = '✅ ' + (data.message || 'Submitted for review!');
+      statusMsg.textContent   = '\u2705' + (data.message ? 'পর্যালোচনার জন্য জমা দেওয়া হয়েছে!' : 'পর্যালোচনার জন্য জমা দেওয়া হয়েছে!');
       statusMsg.style.display = 'block';
       clearContribFields();
       setTimeout(closeContributePopup, 2500);
     } else {
-      throw new Error(data.detail || 'Submission failed');
+      throw new Error(data.detail || 'জমা দেওয়া সম্ভব হয়নি');
     }
   } catch (err) {
     statusMsg.style.color   = 'var(--danger-color)';
-    statusMsg.textContent   = '❌ ' + err.message;
+    statusMsg.textContent   = '\u274C' + err.message;
     statusMsg.style.display = 'block';
   } finally {
     submitBtn.disabled  = false;
-    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit';
+    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> জমা দিন';
   }
 }
 window.submitContribution = submitContribution;

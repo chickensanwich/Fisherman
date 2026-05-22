@@ -447,12 +447,12 @@ def query_knowledge_graph(english_message: str) -> str:
 # ====================== AUTO-GENERATE CHAT TITLE ======================
 async def generate_chat_title(user_message: str, bot_reply: str) -> str:
     try:
-        prompt = f"""Generate a short, clear, and suitable title (maximum 6 words) for this chat.
-Context: 
-User first message: {user_message}
-Assistant reply: {bot_reply[:300]}
+        prompt = f"""এই চ্যাটের জন্য একটি সংক্ষিপ্ত, স্পষ্ট এবং উপযুক্ত শিরোনাম (সর্বোচ্চ ৬ শব্দ) বাংলায় তৈরি করো।
+প্রসঙ্গ (Context):
+ব্যবহারকারীর প্রথম মেসেজ: {user_message}
+সহকারীর উত্তর: {bot_reply[:300]}
 
-Title (only return the title, no explanation):"""
+শিরোনাম (শুধুমাত্র শিরোনামটি ফেরত দাও, কোনো ব্যাখ্যা বা কোটেশন চিহ্ন দেবে না):"""
 
         response = requests.post(OLLAMA_URL, json={
             "model": MODEL_NAME,
@@ -613,7 +613,7 @@ async def create_new_chat(x_fisherman_id: str = Header(...)):
     chat_doc = {
         "chat_id":    str(uuid.uuid4()),
         "user_id":    x_fisherman_id,
-        "title":      "New Chat",
+        "title":      "নতুন চ্যাট",
         "messages":   [],
         "pinned":     False,
         "created_at": now,
@@ -622,7 +622,7 @@ async def create_new_chat(x_fisherman_id: str = Header(...)):
     chats = _load_chats()
     chats.append(chat_doc)
     _save_chats(chats)
-    return {"chat_id": chat_doc["chat_id"], "title": "New Chat"}
+    return {"chat_id": chat_doc["chat_id"], "title": "নতুন চ্যাট"}
 
 
 @app.delete("/chats/{chat_id}")
@@ -694,24 +694,34 @@ async def chat_endpoint(request: ChatRequest, x_fisherman_id: str = Header(...))
     user_message = request.message.strip()
     chat_id      = request.chat_id
 
-
     detected_lang   = detect_language(user_message)
     is_bangla       = detected_lang == "bn"
     english_message = translate(user_message, "bn", "en") if is_bangla else user_message
 
-    
     kg_context = await asyncio.to_thread(query_knowledge_graph, english_message)
     print("\n=== DEBUG: CONTEXT SENT TO LLM ===")
     print(kg_context)
     print("==================================\n")
 
-    
+   
+    async def auto_update_title_if_default(reply_text: str):
+        chats = _load_chats()
+        chat = next((c for c in chats if c["chat_id"] == chat_id), None)
+        if chat and chat.get("title") == "নতুন চ্যাট":
+            new_title = await generate_chat_title(user_message, reply_text)
+            if new_title:
+                chat["title"] = new_title
+                _save_chats(chats)
+
     if not kg_context:
         fallback_reply = "এই তথ্য আমার কাছে এখন নেই।" if is_bangla else "I don't have that information right now."
         save_chat_message(fisherman_id, chat_id, user_message, fallback_reply)
+        
+        
+        await auto_update_title_if_default(fallback_reply)
+        
         return {"reply": fallback_reply}
 
-    
     llm_messages = [
         {
             "role": "system", 
@@ -723,7 +733,6 @@ async def chat_endpoint(request: ChatRequest, x_fisherman_id: str = Header(...))
         }
     ]
 
-    
     try:
         response = await asyncio.to_thread(
             requests.post,
@@ -739,18 +748,19 @@ async def chat_endpoint(request: ChatRequest, x_fisherman_id: str = Header(...))
         response.raise_for_status()
         data = response.json()
         
-        
         bot_reply_en = ""
         if "message" in data and "content" in data["message"]:
             bot_reply_en = data["message"]["content"].strip()
         elif "response" in data:
             bot_reply_en = data["response"].strip()
 
-        
         final_reply = translate(bot_reply_en, "en", "bn") if is_bangla else bot_reply_en
 
-        
         save_chat_message(fisherman_id, chat_id, user_message, final_reply)
+        
+        
+        await auto_update_title_if_default(final_reply)
+        
         return {"reply": final_reply}
 
     except Exception as e:

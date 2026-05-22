@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fisherfolk Chatbot</title>
+    <title>মৎস্যজীবী চ্যাটবট</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -15,82 +15,81 @@
     <div class="container" id="login-container">
         <div class="form-container">
             <div class="logo">
-                <img src="assets/fishermen-logo.svg" alt="Fisherfolk Chatbot Logo">
-                <h1>Fisherfolk Chatbot</h1>
+                <img src="assets/fishermen-logo.svg" alt="মৎস্যজীবী চ্যাটবট লোগো">
+                <h1>মৎস্যজীবী চ্যাটবট</h1>
             </div>
-            <h2>Login</h2>
+            <h2>প্রবেশ করুন</h2>
             <form id="login-form">
                 <div class="form-group">
-                    <label for="login-fisherman-id">Fisherfolk ID</label>
-                    <input type="text" id="login-fisherman-id" placeholder="Enter your Fisherfolk ID" required>
+                    <label for="login-fisherman-id">মৎস্যজীবী আইডি</label>
+                    <input type="text" id="login-fisherman-id" placeholder="আপনার মৎস্যজীবী আইডি লিখুন" required>
                 </div>
                 <div class="form-group">
-                    <label for="login-password">Password</label>
-                    <input type="password" id="login-password" placeholder="Enter your password" required>
+                    <label for="login-password">পাসওয়ার্ড</label>
+                    <input type="password" id="login-password" placeholder="আপনার পাসওয়ার্ড লিখুন" required>
                     <span class="toggle-password" onclick="togglePasswordVisibility('login-password')">
                         <i class="fas fa-eye"></i>
                     </span>
                 </div>
-                <button type="submit" class="btn-primary">Login</button>
+                <button type="submit" class="btn-primary">প্রবেশ করুন</button>
             </form>
-            <p class="form-footer">Don't have an account? <a href="#" onclick="showSignup()">Sign up</a></p>
+            <p class="form-footer">অ্যাকাউন্ট নেই? <a href="#" onclick="showSignup()">নতুন অ্যাকাউন্ট তৈরি করুন</a></p>
         </div>
     </div>
 
     <div class="container hidden" id="signup-container">
         <div class="form-container">
             <div class="logo">
-                <img src="assets/fishermen-logo.svg" alt="Fisherfolk Chatbot Logo">
-                <h1>Fisherfolk Chatbot</h1>
+                <img src="assets/fishermen-logo.svg" alt="মৎস্যজীবী চ্যাটবট লোগো">
+                <h1>মৎস্যজীবী চ্যাটবট</h1>
             </div>
-            <h2>Sign Up</h2>
+            <h2>নতুন অ্যাকাউন্ট তৈরি করুন</h2>
             <form id="signup-form">
                 <div class="form-group">
-                    <label for="signup-name">Name</label>
-                    <input type="text" id="signup-name" placeholder="Enter your name" required>
+                    <label for="signup-name">নাম</label>
+                    <input type="text" id="signup-name" placeholder="আপনার নাম লিখুন" required>
                 </div>
                 <div class="form-group">
-                    <label for="signup-fisherman-id">Fisherfolk ID</label>
-                    <input type="text" id="signup-fisherman-id" placeholder="Enter your Fisherfolk ID" required>
+                    <label for="signup-fisherman-id">মৎস্যজীবী আইডি</label>
+                    <input type="text" id="signup-fisherman-id" placeholder="আপনার মৎস্যজীবী আইডি লিখুন" required>
                 </div>
                 <div class="form-group">
-                    <label for="signup-country">Country</label>
+                    <label for="signup-country">দেশ</label>
                     <select id="signup-country" required>
-                        <option value="">Select Country</option>
-                        <option value="Australia">Australia</option>
-                        <option value="Malaysia">Malaysia</option>
-                        <option value="India">India</option>
-                        <option value="Bangladesh">Bangladesh</option>
-                        <option value="USA">USA</option>
-                        <option value="UK">UK</option>
+                        <option value="">দেশ নির্বাচন করুন</option>
+                        <option value="Australia">অস্ট্রেলিয়া</option>
+                        <option value="Malaysia">মালয়েশিয়া</option>
+                        <option value="India">ভারত</option>
+                        <option value="Bangladesh">বাংলাদেশ</option>
+                        <option value="USA">যুক্তরাষ্ট্র</option>
+                        <option value="UK">যুক্তราช্য</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="signup-location">Location</label>
-                    <input type="text" id="signup-location" placeholder="Enter your location" required>
+                    <label for="signup-location">অবস্থান</label>
+                    <input type="text" id="signup-location" placeholder="আপনার বর্তমান অবস্থান লিখুন" required>
                 </div>
                 <div class="form-group">
-                    <label for="signup-password">Password</label>
-                    <input type="password" id="signup-password" placeholder="Enter your password" minlength="8" required>
+                    <label for="signup-password">পাসওয়ার্ড</label>
+                    <input type="password" id="signup-password" placeholder="আপনার পাসওয়ার্ড লিখুন" minlength="8" required>
                     <span class="toggle-password" onclick="togglePasswordVisibility('signup-password')">
                         <i class="fas fa-eye"></i>
                     </span>
                 </div>
                 <div class="form-group">
-                    <label for="signup-confirm-password">Confirm Password</label>
-                    <input type="password" id="signup-confirm-password" placeholder="Confirm your password" minlength="8" required>
+                    <label for="signup-confirm-password">পাসওয়ার্ড নিশ্চিত করুন</label>
+                    <input type="password" id="signup-confirm-password" placeholder="পাসওয়ার্ড পুনরায় লিখুন" minlength="8" required>
                     <span class="toggle-password" onclick="togglePasswordVisibility('signup-confirm-password')">
                         <i class="fas fa-eye"></i>
                     </span>
                 </div>
-                <button type="submit" class="btn-primary">Sign Up</button>
+                <button type="submit" class="btn-primary">নিবন্ধন করুন</button>
             </form>
-            <p class="form-footer">Already have an account? <a href="#" onclick="showLogin()">Login</a></p>
+            <p class="form-footer">ইতোমধ্যে অ্যাকাউন্ট আছে? <a href="#" onclick="showLogin()">প্রবেশ করুন</a></p>
         </div>
     </div>
 
-    <!-- Mobile sidebar toggle (visible only on small screens via CSS) -->
-    <button id="sidebar-toggle" class="sidebar-toggle" title="Toggle sidebar">
+    <button id="sidebar-toggle" class="sidebar-toggle" title="সাইডবার টগল করুন">
         <i class="fas fa-bars"></i>
     </button>
 
@@ -98,42 +97,41 @@
         <div class="sidebar">
             <div class="sidebar-header">
                 <div class="logo">
-                    <img src="assets/fishermen-logo.svg" alt="Fisherfolk Chatbot Logo">
-                    <h2>Fisherfolk Chatbot</h2>
+                    <img src="assets/fishermen-logo.svg" alt="মৎস্যজীবী চ্যাটবট লোগো">
+                    <h2>মৎস্যজীবী চ্যাটবট</h2>
                 </div>
                 <button class="new-chat-btn" id="new-chat-btn">
-                    <i class="fas fa-plus"></i> New Chat
+                    <i class="fas fa-plus"></i> নতুন চ্যাট
                 </button>
             </div>
             <div class="search-container">
                 <div class="search-box">
                     <i class="fas fa-search"></i>
-                    <input type="text" placeholder="Search chats" id="search-chats">
+                    <input type="text" placeholder="চ্যাট খুঁজুন" id="search-chats">
                 </div>
             </div>
             <div class="chat-history" id="chat-history"></div>
             <div class="user-info">
-                <div class="user-avatar" id="profile-btn" title="Profile options" onclick="toggleProfileMenu()">
+                <div class="user-avatar" id="profile-btn" title="প্রোফাইল অপশন" onclick="toggleProfileMenu()">
                        <i class="fas fa-user"></i>
                 </div>
-               <div class="user-name" id="user-name-display">User Name</div>
-                      <button class="logout-btn" onclick="logout()" title="Logout">
+               <div class="user-name" id="user-name-display">ব্যবহারকারীর নাম</div>
+                      <button class="logout-btn" onclick="logout()" title="লগআউট">
                         <i class="fas fa-sign-out-alt"></i>
                      </button>
 
-                     <!-- Profile dropdown menu -->
-                       <div class="profile-dropdown hidden" id="profile-dropdown">
-                             <button id="dark-toggle" class="profile-menu-item" title="Switch Theme">
+                     <div class="profile-dropdown hidden" id="profile-dropdown">
+                             <button id="dark-toggle" class="profile-menu-item" title="থিম পরিবর্তন করুন">
                               <i class="fas fa-lightbulb"></i>
-                                <span>Switch Theme</span>
+                                <span>থিম পরিবর্তন করুন</span>
                                     </button>
-                              <button class="profile-menu-item" id="export-chat" title="Export chat">
+                              <button class="profile-menu-item" id="export-chat" title="চ্যাট এক্সপোর্ট করুন">
                                  <i class="fas fa-download"></i>
-                                    <span>Export Chat</span>
+                                    <span>চ্যাট এক্সপোর্ট করুন</span>
                                </button>
-                         <button class="profile-menu-item" id="contribute-btn" title="Contribute to Knowledge Graph" onclick="openContributePopup(); toggleProfileMenu()">
+                         <button class="profile-menu-item" id="contribute-btn" title="নলেজ গ্রাফে অবদান রাখুন" onclick="openContributePopup(); toggleProfileMenu()">
                                  <i class="fas fa-brain"></i>
-                                <span>Contribute Knowledge</span>
+                                <span>নতুন তথ্য যোগ করুন</span>
                                    </button>
                        </div>
                </div>
@@ -142,54 +140,54 @@
         <div class="main-chat">
             <div class="chat-messages" id="chat-messages">
                 <div class="welcome-message">
-                    <h1>Welcome to Fisherfolk Chatbot</h1>
-                    <p>How can I assist you today?</p>
+                    <h1>মৎস্যজীবী চ্যাটবটে স্বাগতম</h1>
+                    <p>আজ আমি আপনাকে কীভাবে সাহায্য করতে পারি?</p>
                 </div>
             </div>
             <div class="chat-input-container">
                 <form id="chat-form">
                     <div class="chat-input-box">
-                        <textarea id="chat-input" placeholder="Type your message here..." rows="1"></textarea>
-                        <button type="button" id="voice-btn" class="voice-btn" title="Voice input">
+                        <textarea id="chat-input" placeholder="আপনার মেসেজ এখানে লিখুন..." rows="1"></textarea>
+                        <button type="button" id="voice-btn" class="voice-btn" title="ভয়েস ইনপুট">
                             <i class="fas fa-microphone"></i>
                         </button>
-                        <button type="submit" class="send-btn">
+                        <button type="submit" class="send-btn" title="পাঠান">
                             <i class="fas fa-paper-plane"></i>
                         </button>
                         
                     </div>
                 </form>
-                <p class="disclaimer">This chatbot provides guidance based on available knowledge and may not always be accurate or up to date. Do not rely solely on this information. For critical decisions consult local authorities or experienced fishermen when needed.</p>
+                <p class="disclaimer">এই চ্যাটবটটি প্রাপ্ত তথ্যের ভিত্তিতে নির্দেশনা প্রদান করে এবং এটি সর্বদা নির্ভুল বা সর্বশেষ তথ্য নাও হতে পারে। শুধুমাত্র এই তথ্যের উপর নির্ভর করবেন না। গুরুত্বপূর্ণ সিদ্ধান্তের জন্য প্রয়োজনে স্থানীয় কর্তৃপক্ষ বা অভিজ্ঞ জেলেদের পরামর্শ নিন।</p>
             </div>
         </div>
     </div>
 
     <div class="feedback-popup hidden" id="feedback-popup">
         <div class="feedback-content">
-            <h3>What was the issue with this response?</h3>
+            <h3>এই উত্তরে কী সমস্যা ছিল?</h3>
             <form id="feedback-form">
                 <div class="feedback-options">
                     <label class="feedback-option">
                         <input type="radio" name="feedback" value="incorrect">
-                        <span>Incorrect information</span>
+                        <span>ভুল তথ্য</span>
                     </label>
                     <label class="feedback-option">
                         <input type="radio" name="feedback" value="harmful">
-                        <span>Harmful or unsafe content</span>
+                        <span>ক্ষতিকারক বা অনিরাপদ বিষয়বস্তু</span>
                     </label>
                     <label class="feedback-option">
                         <input type="radio" name="feedback" value="not-helpful">
-                        <span>Not helpful</span>
+                        <span>উপকারী নয়</span>
                     </label>
                     <label class="feedback-option">
                         <input type="radio" name="feedback" value="other">
-                        <span>Other</span>
+                        <span>অন্যান্য</span>
                     </label>
                 </div>
-                <textarea id="feedback-text" placeholder="Additional comments (optional)"></textarea>
+                <textarea id="feedback-text" placeholder="অতিরিক্ত মন্তব্য (ঐচ্ছিক)"></textarea>
                 <div class="feedback-buttons">
-                    <button type="button" class="btn-secondary" onclick="closeFeedbackPopup()">Cancel</button>
-                    <button type="submit" class="btn-primary">Submit</button>
+                    <button type="button" class="btn-secondary" onclick="closeFeedbackPopup()">বাতিল করুন</button>
+                    <button type="submit" class="btn-primary">জমা দিন</button>
                 </div>
             </form>
         </div>
@@ -198,19 +196,19 @@
     <div class="voice-popup hidden" id="voice-popup">
         <div class="voice-content">
             <div class="voice-header" style="justify-content: flex-end;">
-                <button id="voice-close-btn" class="icon-btn" title="Cancel" onclick="closeVoicePopup()">
+                <button id="voice-close-btn" class="icon-btn" title="বাতিল করুন" onclick="closeVoicePopup()">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
             <div class="voice-body">
-                <p id="live-transcript" class="live-transcript">Speak now...</p>
+                <p id="live-transcript" class="live-transcript">এখন কথা বলুন...</p>
             </div>
             <div class="voice-footer">
-                <button id="voice-mic-active" class="pulsing-mic" onclick="stopListening()">
+                <button id="voice-mic-active" class="pulsing-mic" onclick="stopListening()" title="রেকর্ডিং বন্ধ করুন">
                     <i class="fas fa-microphone"></i>
                 </button>
                 <button id="voice-send-btn" class="btn-primary send-btn hidden" onclick="sendVoiceMessage()">
-                    <i class="fas fa-paper-plane"></i> Send
+                    <i class="fas fa-paper-plane"></i> পাঠান
                 </button>
             </div>
         </div>
@@ -226,23 +224,23 @@
         const country         = document.getElementById('signup-country').value;
 
         if (!country) {
-            alert("Please select a country");
+            alert("অনুগ্রহ করে একটি দেশ নির্বাচন করুন");
             return false;
         }
 
         const idRegex = /^[a-zA-Z0-9]+$/;
         if (!idRegex.test(fishermanId)) {
-            alert("Fisherfolk ID must contain only letters and numbers");
+            alert("মৎস্যজীবী আইডিতে শুধুমাত্র ইংরেজি অক্ষর এবং সংখ্যা থাকতে হবে");
             return false;
         }
 
         if (password.length < 8) {
-            alert("Password must be at least 8 characters long");
+            alert("পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে");
             return false;
         }
 
         if (password !== confirmPassword) {
-            alert("Passwords do not match");
+            alert("পাসওয়ার্ড মিলছে না");
             return false;
         }
 
@@ -251,13 +249,12 @@
     </script>
 
     <script src="js/script.js" defer></script>
-    <!-- ===== CONTRIBUTE TO KNOWLEDGE GRAPH POPUP ===== -->
-<div id="contribute-popup" class="feedback-popup hidden" role="dialog" aria-modal="true" aria-labelledby="contribute-title">
+    <div id="contribute-popup" class="feedback-popup hidden" role="dialog" aria-modal="true" aria-labelledby="contribute-title">
   <div class="voice-content contribute-content">
     <div class="voice-header">
       <h3 id="contribute-title">
         <i class="fas fa-brain" style="color:#3a7acd;margin-right:8px;"></i>
-        Contribute to Knowledge Graph
+        তথ্যভাণ্ডারে নতুন তথ্য যোগ করুন
       </h3>
       <button class="icon-btn" onclick="closeContributePopup()" aria-label="Close">
         <i class="fas fa-times"></i>
@@ -265,56 +262,52 @@
     </div>
 
     <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
-      Share a fact you know as a fisherman. Use the mic or type below.
-      Your contribution will be reviewed before it is added.
+      একজন মৎস্যজীবী হিসেবে আপনার জানা একটি তথ্য শেয়ার করুন। নিচে টাইপ করুন বা মাইক ব্যবহার করুন। 
+      আপনার দেওয়া তথ্য যোগ করার আগে যাচাই করা হবে।
     </p>
 
-    <!-- Tabs -->
     <div class="contribute-tabs" role="tablist">
       <button class="contribute-tab active" id="tab-text" role="tab"
               aria-selected="true" onclick="switchContributeTab('text')">
-        <i class="fas fa-keyboard"></i> Type
+        <i class="fas fa-keyboard"></i> টাইপ করুন
       </button>
       <button class="contribute-tab" id="tab-voice" role="tab"
               aria-selected="false" onclick="switchContributeTab('voice')">
-        <i class="fas fa-microphone"></i> Speak
+        <i class="fas fa-microphone"></i> কথা বলুন
       </button>
     </div>
 
-    <!-- Text panel -->
     <div id="contrib-text-panel">
       <div class="form-group" style="margin-top:12px;">
-        <label for="contrib-subject">Subject <span style="color:var(--danger-color)">*</span></label>
-        <input type="text" id="contrib-subject" placeholder="e.g. Hilsa fish" autocomplete="off" />
+        <label for="contrib-subject">বিষয় (Subject) <span style="color:var(--danger-color)">*</span></label>
+        <input type="text" id="contrib-subject" placeholder="যেমন: ইলিশ মাছ" autocomplete="off" />
       </div>
       <div class="form-group">
-        <label for="contrib-relation">Relationship <span style="color:var(--danger-color)">*</span></label>
-        <input type="text" id="contrib-relation" placeholder="e.g. FOUND_IN, REQUIRES, SEASON_IS" autocomplete="off" />
+        <label for="contrib-relation">সম্পর্ক (Relationship) <span style="color:var(--danger-color)">*</span></label>
+        <input type="text" id="contrib-relation" placeholder="যেমন: পাওয়া_যায়, প্রয়োজন, মৌসুম_হলো" autocomplete="off" />
       </div>
       <div class="form-group">
-        <label for="contrib-object">Object <span style="color:var(--danger-color)">*</span></label>
-        <input type="text" id="contrib-object" placeholder="e.g. Padma river" autocomplete="off" />
+        <label for="contrib-object">অবজেক্ট (Object) <span style="color:var(--danger-color)">*</span></label>
+        <input type="text" id="contrib-object" placeholder="যেমন: পদ্মা নদী" autocomplete="off" />
       </div>
       <div class="form-group">
         <label for="contrib-context">
-          Extra context
-          <span style="color:var(--text-secondary);font-weight:400">(optional)</span>
+          অতিরিক্ত তথ্য
+          <span style="color:var(--text-secondary);font-weight:400">(ঐচ্ছিক)</span>
         </label>
         <textarea id="contrib-context" rows="2"
-          placeholder="e.g. Hilsa is most common in the Padma river during monsoon season."></textarea>
+          placeholder="যেমন: বর্ষাকালে পদ্মা নদীতে ইলিশ সবচেয়ে বেশি পাওয়া যায়।"></textarea>
       </div>
     </div>
 
-    <!-- Voice panel -->
     <div id="contrib-voice-panel" class="hidden">
       <p style="font-size:13px;color:var(--text-secondary);margin:12px 0 8px;">
-        Speak a full sentence describing the fact. We will transcribe it and
-        pre-fill the context field for you.
+        তথ্যটি বর্ণনা করে একটি পূর্ণ বাক্য বলুন। আমরা এটি প্রতিলিপি (transcribe) করে আপনার জন্য অতিরিক্ত তথ্যের ক্ষেত্রটি পূরণ করব।
       </p>
       <div class="voice-body" style="min-height:60px;">
         <div id="contrib-live-transcript" class="live-transcript"
              style="font-size:16px;opacity:0.5;">
-          Press the mic to start...
+          শুরু করতে মাইক চাপুন...
         </div>
       </div>
       <div class="voice-footer" style="margin-top:12px;">
@@ -325,24 +318,22 @@
         <button id="contrib-use-transcript-btn" class="btn-secondary hidden"
                 onclick="useContribTranscript()"
                 style="font-size:13px;padding:8px 16px;">
-          <i class="fas fa-check"></i> Use this text
+          <i class="fas fa-check"></i> এই লেখাটি ব্যবহার করুন
         </button>
       </div>
     </div>
 
-    <!-- Actions -->
     <div style="margin-top:18px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
       <button class="btn-secondary" onclick="closeContributePopup()"
-              style="font-size:14px;padding:9px 18px;">Cancel</button>
+              style="font-size:14px;padding:9px 18px;">বাতিল করুন</button>
       <button id="contrib-submit-btn" class="btn-primary" onclick="submitContribution()"
               style="font-size:14px;padding:9px 18px;">
-        <i class="fas fa-paper-plane"></i> Submit
+        <i class="fas fa-paper-plane"></i> জমা দিন
       </button>
     </div>
     <div id="contrib-status-msg"
          style="margin-top:10px;font-size:13px;text-align:center;display:none;"></div>
   </div>
 </div>
-<!-- ===== END CONTRIBUTE POPUP ===== -->
 </body>
 </html>
