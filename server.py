@@ -6,10 +6,13 @@ from deep_translator import GoogleTranslator
 import requests
 import langdetect
 import os
+import sys
 import json
 import re
 import uuid
 import hashlib
+import subprocess
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from dotenv import load_dotenv
@@ -81,13 +84,19 @@ CHATS_FILE     = Path("chats.json")
 SETTINGS_FILE  = Path("settings.json")
 
 _DEFAULTS = {
-    "neo4j_uri":         NEO4J_URI,
-    "neo4j_user":        NEO4J_USER,
-    "neo4j_password":    NEO4J_PASSWORD,
-    "ollama_url":        OLLAMA_URL,
-    "model_name":        MODEL_NAME,
-    "google_creds_path": os.getenv("GOOGLE_APPLICATION_CREDENTIALS", ""),
-    "system_prompt":     SYSTEM_PROMPT,
+    "neo4j_mode":          "local",
+    "neo4j_uri":           NEO4J_URI,
+    "neo4j_user":          NEO4J_USER,
+    "neo4j_password":      NEO4J_PASSWORD,
+    "neo4j_cloud_uri":     "",
+    "neo4j_cloud_user":    "",
+    "neo4j_cloud_password": "",
+    "tunnel_hostname":      "",
+    "tunnel_token":        "",
+    "ollama_url":          OLLAMA_URL,
+    "model_name":          MODEL_NAME,
+    "google_creds_path":   os.getenv("GOOGLE_APPLICATION_CREDENTIALS", ""),
+    "system_prompt":       SYSTEM_PROMPT,
 }
 
 
@@ -109,11 +118,19 @@ def _apply_settings(s: dict) -> None:
     SYSTEM_PROMPT = s.get("system_prompt") or SYSTEM_PROMPT
     if s.get("google_creds_path"):
         os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = s["google_creds_path"]
+    if s.get("neo4j_mode") == "cloud":
+        uri      = s.get("neo4j_cloud_uri", "")
+        user     = s.get("neo4j_cloud_user", "")
+        password = s.get("neo4j_cloud_password", "")
+    else:
+        uri      = s["neo4j_uri"]
+        user     = s["neo4j_user"]
+        password = s["neo4j_password"]
     try:
         neo4j_driver.close()
     except Exception:
         pass
-    neo4j_driver = GraphDatabase.driver(s["neo4j_uri"], auth=(s["neo4j_user"], s["neo4j_password"]))
+    neo4j_driver = GraphDatabase.driver(uri, auth=(user, password))
 
 
 # Boot: apply persisted settings (if any) over the compiled defaults
@@ -983,15 +1000,114 @@ async def review_contribution(contribution_id: str, action: str):
     _save_contributions(contributions)
     return {"status": contribution["status"], "contribution_id": contribution_id}
 
+# ====================== CLOUDFLARE TUNNEL ======================
+_tunnel_process: subprocess.Popen | None = None
+_tunnel_url: str | None = None
+
+
+def _monitor_tunnel_stderr(proc: subprocess.Popen) -> None:
+    global _tunnel_url
+    url_pattern = re.compile(r'https://[a-z0-9\-]+\.trycloudflare\.com')
+    for line in iter(proc.stderr.readline, b''):
+        line_str = line.decode('utf-8', errors='replace').strip()
+        if line_str:
+            print(f'[cloudflared] {line_str}')
+        if _tunnel_url is None:
+            m = url_pattern.search(line_str)
+            if m:
+                _tunnel_url = m.group(0)
+
+
+@app.get('/tunnel/status')
+async def get_tunnel_status():
+    running = _tunnel_process is not None and _tunnel_process.poll() is None
+    s = _load_settings()
+    named = bool(s.get('tunnel_token', '').strip())
+    return {'running': running, 'url': _tunnel_url if running else None, 'mode': 'named' if named else 'quick'}
+
+
+@app.post('/tunnel/start')
+async def start_tunnel():
+    global _tunnel_process, _tunnel_url
+    if _tunnel_process and _tunnel_process.poll() is None:
+        return {'status': 'already_running', 'url': _tunnel_url}
+
+    s = _load_settings()
+    token    = s.get('tunnel_token', '').strip()
+    hostname = s.get('tunnel_hostname', '').strip()
+    named    = bool(token)
+
+    _tunnel_url = None
+    cmd = (
+        ['cloudflared', 'tunnel', 'run', '--token', token]
+        if named
+        else ['cloudflared', 'tunnel', '--url', 'http://localhost:8000']
+    )
+    popen_kwargs = dict(args=cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    if sys.platform == 'win32':
+        popen_kwargs['creationflags'] = subprocess.CREATE_NO_WINDOW
+    try:
+        proc = subprocess.Popen(**popen_kwargs)
+    except FileNotFoundError:
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                'cloudflared binary not found. Download it from '
+                'https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/ '
+                'and make sure it is on your PATH.'
+            ),
+        )
+    _tunnel_process = proc
+    threading.Thread(target=_monitor_tunnel_stderr, args=(proc,), daemon=True).start()
+
+    if named:
+        # Named tunnel: wait a few seconds for it to connect, then use the entered hostname as the URL
+        await asyncio.sleep(4)
+        if proc.poll() is not None:
+            raise HTTPException(status_code=500, detail='cloudflared exited unexpectedly. Check your tunnel token.')
+        url = ('https://' + hostname) if hostname and not hostname.startswith('http') else hostname
+        _tunnel_url = url or 'Named tunnel active'
+    else:
+        # Quick tunnel: parse the trycloudflare.com URL from stderr
+        for _ in range(30):
+            await asyncio.sleep(0.5)
+            if _tunnel_url:
+                break
+        if proc.poll() is not None:
+            _tunnel_url = None
+            raise HTTPException(status_code=500, detail='cloudflared exited unexpectedly. Check that cloudflared is installed correctly.')
+
+    return {'status': 'running' if _tunnel_url else 'starting', 'url': _tunnel_url, 'mode': 'named' if named else 'quick'}
+
+
+@app.post('/tunnel/stop')
+async def stop_tunnel():
+    global _tunnel_process, _tunnel_url
+    if _tunnel_process:
+        try:
+            _tunnel_process.terminate()
+        except Exception:
+            pass
+        _tunnel_process = None
+    _tunnel_url = None
+    return {'status': 'stopped'}
+
+
 # ====================== SETTINGS ENDPOINTS ======================
 class SettingsRequest(BaseModel):
-    neo4j_uri:         str
-    neo4j_user:        str
-    neo4j_password:    str
-    ollama_url:        str
-    model_name:        str
-    google_creds_path: str = ""
-    system_prompt:     str = ""
+    neo4j_mode:           str = "local"
+    neo4j_uri:            str
+    neo4j_user:           str
+    neo4j_password:       str
+    neo4j_cloud_uri:      str = ""
+    neo4j_cloud_user:     str = ""
+    neo4j_cloud_password: str = ""
+    tunnel_hostname:      str = ""
+    tunnel_token:         str = ""
+    ollama_url:           str
+    model_name:           str
+    google_creds_path:    str = ""
+    system_prompt:        str = ""
 
 
 @app.get("/settings")
@@ -1015,3 +1131,8 @@ async def update_settings(request: SettingsRequest):
 async def shutdown():
     if neo4j_driver:
         neo4j_driver.close()
+    if _tunnel_process and _tunnel_process.poll() is None:
+        try:
+            _tunnel_process.terminate()
+        except Exception:
+            pass
