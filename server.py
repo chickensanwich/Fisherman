@@ -1,3 +1,5 @@
+from doctest import Example
+
 from fastapi import FastAPI, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -32,35 +34,18 @@ app.add_middleware(
 
 # ====================== CONFIG ======================
 OLLAMA_URL    = "http://localhost:11434/api/chat"
-MODEL_NAME    = "gemma3:1b"
-SYSTEM_PROMPT = (
-    "You are an expert fishing assistant. You must answer the user's question using ONLY the provided [DATABASE FACTS].\n\n"
-    
-    "EXAMPLE 1 (Baits & Gear):\n"
-    "[DATABASE FACTS]\n"
-    "- Fact: Bait 'Dough Bait' attracts FishSpecies 'Catla'.\n"
-    "User: কাতলা মাছ কোন খাবার দিয়ে ধরা যায়? (What food catches Katala?)\n"
-    "Assistant: কাতলা (Catla) মাছ ধরতে Dough Bait বা আটার টোপ ব্যবহার করা যায়।\n\n"
-    
-    "EXAMPLE 2 (Bans & Prohibitions):\n"
-    "[DATABASE FACTS]\n"
-    "- Fact: Activity 'River Fishing' is banned in Month 'September'.\n"
-    "User: সেপ্টেম্বর মাসে মাছ ধরা কি নিষিদ্ধ? (Is fishing prohibited in September?)\n"
-    "Assistant: হ্যাঁ, সেপ্টেম্বর মাসে নদীতে মাছ ধরা (River Fishing) নিষিদ্ধ।\n\n"
-    
-    "HOW TO READ THE DATABASE FACTS (CHEAT SHEET):\n"
-    "- 'Bait X attracts Fish Y' -> X is the bait/food used to catch Y.\n"
-    "- 'Gear X is suitable for Fish Y' -> X is the rod, net, or tool used to catch Y.\n"
-    "- 'Fish X is found in WaterBody Y' -> Y is the river or location to catch X.\n"
-    "- 'Fish X is best in Month Y' -> Y is the best time to catch X.\n"
-    "- 'is banned in' or 'protected in' -> Fishing is prohibited, illegal, restricted, or not allowed.\n\n"
-    
-    "CRITICAL CONSTRAINTS:\n"
-    "- BE DIRECT: Answer immediately. List all relevant items found in the facts.\n"
-    "- SYNONYMS: 'Banned', 'Prohibited', and 'Not allowed' all mean the exact same thing. Treat them interchangeably.\n"
-    "- NO FILLER: Never say 'According to the database' or 'The facts show'.\n"
-    "- MISSING INFO: If the provided facts do not contain the answer to the user's specific question, you must output exactly: 'I do not have that information right now.'\n"
-)
+MODEL_NAME    = "nemotron-3-super:cloud"
+SYSTEM_PROMPT = """You are an expert fishing assistant.
+
+Your primary directive is to answer the user's questions based EXCLUSIVELY on the provided [DATABASE FACTS].
+
+CRITICAL INSTRUCTIONS:
+1. NO GREETINGS: DO NOT introduce yourself. DO NOT say "Hello," "Welcome," or "I am the FisherMen chatbot." DO NOT ask how you can help. Start your response IMMEDIATELY with the answer to the user's question.
+2. LOGICAL DEDUCTION: Use common sense to connect the provided facts.
+3. NO HALLUCINATION: Do not invent fish species, baits, locations, or seasons that are not in the [DATABASE FACTS].
+4. MISSING INFORMATION: If the [DATABASE FACTS] do not contain the answer, politely state that you do not have that specific information. Do not guess.
+5. CONCISENESS: Keep your answers brief, direct, and highly accurate.
+"""
 NEO4J_URI      = "bolt://localhost:7687"
 NEO4J_USER     = "neo4j"
 NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "nej4nej4")
@@ -248,38 +233,43 @@ def translate(text: str, source: str, target: str) -> str:
         return text
 
 
-import requests
-import re
-
-import requests
-import re
-
 def extract_database_keywords_via_llm(user_message: str) -> list:
     try:
+        prompt = f"""You are an expert entity extraction AI for a specialized fishing Knowledge Graph.
+Your task is to extract core fishing entities from the user's latest message and map them to our valid database concepts.
 
-        prompt = f"""Extract the main entities (fish, bait, location, gear, weather, water condition, month, season, constraints) from the text.
-        
+CRITICAL RULES:
+1. QUANTITY (3-5 KEYWORDS): You MUST extract between 3 and 5 keywords. Never less, never more. 
+   - If the user asks a short question, expand their intent into related database concepts (e.g., if they ask "Where is Hilsa?", extract 'Hilsa', 'Location', 'Water Body').
+   - Prioritize specific entities first (Fish, Bait, Gear), then conditions (Weather, Water), then actions.
+2. TARGET SCHEMA MATCHING: Snap extracted terms to the closest match from this schema list if applicable:
+   - Water/Weather: Murky Water, Clean Water, Fast Current, Low Tide, High Tide, Stormy, Rainy.
+   - Gear: Cast Net, Gill Net, Fishing Net, Hook and Line, Bottom Rig, Float Rod, Trap Basket.
+   - Bait: Dough Bait, Ant Eggs, Worm, Shrimp, Minnow.
+   - Fish: Hilsa, Rohu, Catla, Mrigal, Boal, Vetki, Koi.
+3. FISHING COMMON SENSE & BENGALI TRANSLATION: Interpret all terms strictly within a practical fishing context. 
+   - DO NOT use direct dictionary or culinary translations. 'আটা' -> "Dough Bait". 'ঘোলা' -> "Murky Water".
+4. CONTEXT RESOLUTION: Use the provided Recent Chat History to resolve pronouns (it, there, those) into specific entities.
+5. FORMAT: Output ONLY a clean, comma-separated list of English keywords in Title Case. No explanations.
+
 Example 1:
-Text: নদীর পানি ঘোলা থাকলে কি জাল দিয়ে মাছ ধরা যাবে? (If river water is murky, can I catch fish with a net?)
-Keywords: Murky Water, Net, Catch
+Text: নদীর পানি ঘোলা থাকলে কি জাল দিয়ে মাছ ধরা যাবে?
+Keywords: Murky Water, Fishing Net, Catch
 
 Example 2:
-Text: অক্টোবর মাসে ইলিশ মাছ ধরা কি ঠিক হবে? (Is it okay to catch Hilsa fish in October?)
-Keywords: October, Hilsa
-
-Example 3:
-Text: কাতলা মাছ কোন টোপ দিয়ে ধরা যায়? (Which bait catches Katala fish?)
-Keywords: Katala, Bait
+Text: আটার টোপ দিয়ে সাধারণত কোন কোন মাছ ধরা হয়?
+Keywords: Dough Bait, Fish, Catch
 
 Text: {user_message}
 Keywords:"""
 
         response = requests.post(OLLAMA_URL, json={
             "model": MODEL_NAME,
+            "keep_alive": -1,
             "messages": [{"role": "user", "content": prompt}],
             "stream": False,
-            "options": {"temperature": 0.2}
-        }, timeout=10)
+            "options": {"temperature": 0.1} 
+        }, timeout=40)
         
         response.raise_for_status()
         data = response.json()
@@ -290,99 +280,21 @@ Keywords:"""
         elif "response" in data:
             content = data["response"].strip()
             
-        
         if '</think>' in content:
             content = content.split('</think>')[-1]
         content = content.replace('<think>', '')
         
-        content = content.replace('\n', ',') 
+        content = content.replace('`', '').replace('\n', ',') 
+        
         raw_keywords = [
             kw.strip() for kw in content.split(',') 
             if kw.strip() and '<' not in kw and '>' not in kw
         ]
         
-        if len(raw_keywords) == 1 and ' ' in raw_keywords[0]:
-            raw_keywords = raw_keywords[0].split(' ')
+        if len(raw_keywords) == 1 and ' ' in raw_keywords[0] and ',' not in content:
+            raw_keywords = [kw.strip() for kw in raw_keywords[0].split(' ')]
             
-        
-        alias_map = {
-            # === FISH SPECIES ===
-            "katala": "Catla", "katla": "Catla",
-            "rui": "Rohu", "rohu": "Rohu",
-            "bhetki": "Vetki", "barramundi": "Vetki",
-            "ilish": "Hilsa", "hilsha": "Hilsa",
-            "shrimp": "Chingri", "prawn": "Chingri", "lobster": "Chingri",
-            "magur": "Magur", "catfish": "Magur",
-            "boal": "Boal", "wallago": "Boal",
-            "pabda": "Pabda",
-            "koi": "Koi", "climbing perch": "Koi",
-            "pangas": "Pangas", "pangasius": "Pangas",
-            "mrigal": "Mrigal", "mirgal": "Mrigal",
-            "tilapia": "Tilapia",
-            "tengra": "Tengra",
-            "chital": "Chital", "knifefish": "Chital",
-            "shol": "Shoal", "shoal": "Shoal", "snakehead": "Shoal",
-            "taki": "Taki",
-            "puti": "Puti", "punti": "Puti",
-            "mola": "Mola",
-            "kachki": "Kachki",
-            "ayre": "Ayre", "aor": "Ayre",
-            "baam": "Baam", "eel": "Baam",
-            "rupchanda": "Rupchanda", "pomfret": "Rupchanda",
-
-            # === BAIT & FOOD ===
-            "earthworm": "Worm", "worm": "Worm", "kecho": "Worm",
-            "dough": "Dough Bait", "ata": "Dough Bait", "bread": "Dough Bait", "paste": "Dough Bait",
-            "ant eggs": "Ant Eggs", "piprar dim": "Ant Eggs",
-            "snail": "Snail", "shamuk": "Snail",
-            "crab": "Small Crab", "kakra": "Small Crab",
-            "insects": "Insects", "poka": "Insects",
-            "frog": "Frog", "bang": "Frog",
-            "minnow": "Minnow", "small fish": "Minnow",
-            "char": "Groundbait",
-
-            # === GEAR & TECHNIQUES ===
-            "hook": "Hook and Line", "borshi": "Hook and Line",
-            "rod": "Float Rod", "chhip": "Float Rod",
-            "net": "Fishing Net", "jal": "Fishing Net",
-            "cast net": "Cast Net", "jhaki jal": "Cast Net",
-            "push net": "Push Net", "thela jal": "Push Net",
-            "gill net": "Gill Net", "current jal": "Gill Net",
-            "trap": "Trap Basket", "chhai": "Trap Basket", "antol": "Trap Basket",
-            "long line": "Long Line",
-            "bottom rig": "Bottom Rig",
-            "night fishing": "Night Fishing",
-            "netting": "Net Setting",
-            "boat fishing": "Boat Fishing",
-
-            # === WATER & WEATHER CONDITIONS ===
-            "murky": "Murky Water", "ghola": "Murky Water", "muddy": "Murky Water",
-            "current": "Fast Current", "srot": "Fast Current",
-            "rough": "Rough Water",
-            "stormy": "Stormy", "jhor": "Stormy",
-            "rainy": "Rainy", "brishti": "Rainy",
-            "windy": "Windy",
-            "foggy": "Foggy", "kuasha": "Foggy",
-            "high tide": "High Tide", "joar": "High Tide",
-            "low tide": "Low Tide", "vata": "Low Tide",
-            "monsoon": "Monsoon", "borsha": "Monsoon",
-            "sea": "Sea Fishing", "ocean": "Sea Fishing"
-        }
-        
-        final_keywords = []
-        for kw in raw_keywords:
-            kw_clean = kw.strip()
-         
-            if len(kw_clean) > 2:
-                kw_lower = kw_clean.lower()
-                
-               
-                if kw_lower in alias_map:
-                    final_keywords.append(alias_map[kw_lower])
-                  
-                    final_keywords.append(kw_clean) 
-                else:
-                    final_keywords.append(kw_clean)
+        final_keywords = [kw for kw in raw_keywords if len(kw) > 2]
                     
         return final_keywords
             
@@ -405,11 +317,11 @@ def query_knowledge_graph(english_message: str) -> str:
     context_parts = set() 
 
     with neo4j_driver.session() as session:
-        
         result = session.run(
             """
             MATCH (n)
-            WHERE any(kw IN $keywords WHERE toLower(n.name) CONTAINS toLower(kw))
+           
+            WHERE any(kw IN $keywords WHERE toLower(toString(n.name)) =~ ('(?i).*' + toLower(kw) + '.*'))
             
             OPTIONAL MATCH (n)-[r]-(m)
             RETURN 
@@ -417,7 +329,7 @@ def query_knowledge_graph(english_message: str) -> str:
                 labels(startNode(r))[0] AS start_label, startNode(r).name AS start_name,
                 type(r) AS r_type,
                 labels(endNode(r))[0] AS end_label, endNode(r).name AS end_name
-            LIMIT 15
+            LIMIT 60
             """,
             keywords=keywords
         )
@@ -447,18 +359,19 @@ def query_knowledge_graph(english_message: str) -> str:
 # ====================== AUTO-GENERATE CHAT TITLE ======================
 async def generate_chat_title(user_message: str, bot_reply: str) -> str:
     try:
-        prompt = f"""এই চ্যাটের জন্য একটি সংক্ষিপ্ত, স্পষ্ট এবং উপযুক্ত শিরোনাম (সর্বোচ্চ ৬ শব্দ) বাংলায় তৈরি করো।
-প্রসঙ্গ (Context):
-ব্যবহারকারীর প্রথম মেসেজ: {user_message}
-সহকারীর উত্তর: {bot_reply[:300]}
+        prompt = f"""Create a short, clear, and appropriate title (maximum 6 words) in Bangla for this chat.
+Context:
+User's first message: {user_message}
+Assistant's reply: {bot_reply[:300]}
 
-শিরোনাম (শুধুমাত্র শিরোনামটি ফেরত দাও, কোনো ব্যাখ্যা বা কোটেশন চিহ্ন দেবে না):"""
+Title (return only the title, do not give any explanation or quotation marks):"""
+
 
         response = requests.post(OLLAMA_URL, json={
             "model": MODEL_NAME,
             "messages": [{"role": "user", "content": prompt}],
             "stream": False
-        }, timeout=12)
+        }, timeout=40)
         response.raise_for_status()
         data  = response.json()
         title = ""
@@ -697,42 +610,44 @@ async def chat_endpoint(request: ChatRequest, x_fisherman_id: str = Header(...))
     detected_lang   = detect_language(user_message)
     is_bangla       = detected_lang == "bn"
     english_message = translate(user_message, "bn", "en") if is_bangla else user_message
-
+    
+    
     kg_context = await asyncio.to_thread(query_knowledge_graph, english_message)
+    
     print("\n=== DEBUG: CONTEXT SENT TO LLM ===")
     print(kg_context)
     print("==================================\n")
 
-   
     async def auto_update_title_if_default(reply_text: str):
-        chats = _load_chats()
-        chat = next((c for c in chats if c["chat_id"] == chat_id), None)
-        if chat and chat.get("title") == "নতুন চ্যাট":
+        
+        chats_current = _load_chats()
+        current_chat = next((c for c in chats_current if c["chat_id"] == chat_id), None)
+        if current_chat and current_chat.get("title") == "নতুন চ্যাট":
             new_title = await generate_chat_title(user_message, reply_text)
             if new_title:
-                chat["title"] = new_title
-                _save_chats(chats)
+                current_chat["title"] = new_title
+                _save_chats(chats_current)
 
+   
     if not kg_context:
         fallback_reply = "এই তথ্য আমার কাছে এখন নেই।" if is_bangla else "I don't have that information right now."
         save_chat_message(fisherman_id, chat_id, user_message, fallback_reply)
-        
-        
         await auto_update_title_if_default(fallback_reply)
-        
         return {"reply": fallback_reply}
 
+   
     llm_messages = [
         {
             "role": "system", 
             "content": f"{SYSTEM_PROMPT}\n\n[DATABASE FACTS]\n{kg_context}"
         },
         {
-            "role": "user", 
+            "role": "user",
             "content": english_message
         }
     ]
 
+   
     try:
         response = await asyncio.to_thread(
             requests.post,
@@ -743,7 +658,7 @@ async def chat_endpoint(request: ChatRequest, x_fisherman_id: str = Header(...))
                 "stream": False,
                 "options": {"temperature": 0.3} 
             },
-            timeout=15
+            timeout=45
         )
         response.raise_for_status()
         data = response.json()
@@ -756,9 +671,8 @@ async def chat_endpoint(request: ChatRequest, x_fisherman_id: str = Header(...))
 
         final_reply = translate(bot_reply_en, "en", "bn") if is_bangla else bot_reply_en
 
+        
         save_chat_message(fisherman_id, chat_id, user_message, final_reply)
-        
-        
         await auto_update_title_if_default(final_reply)
         
         return {"reply": final_reply}
@@ -767,6 +681,7 @@ async def chat_endpoint(request: ChatRequest, x_fisherman_id: str = Header(...))
         print(f"[LLM GENERATION FAILED]: {e}")
         error_reply = "দুঃখিত, একটি অভ্যন্তরীণ সমস্যা হয়েছে।" if is_bangla else "Sorry, an internal error occurred."
         raise HTTPException(status_code=500, detail=str(error_reply))
+
 
 # ====================== FEEDBACK ======================
 @app.post("/feedback")

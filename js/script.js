@@ -721,7 +721,15 @@ function addMessage(content, sender) {
 
     const messageContent = document.createElement('div');
     messageContent.classList.add('message-content');
-    messageContent.textContent = content;
+    let formattedContent = content
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+    formattedContent = formattedContent.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    formattedContent = formattedContent.replace(/\n/g, '<br>');
+    messageContent.innerHTML = formattedContent;
+    
     messageDiv.appendChild(messageContent);
 
     const timestampSpan = document.createElement('span');
