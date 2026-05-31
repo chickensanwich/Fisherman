@@ -1,5 +1,7 @@
-from fastapi import FastAPI, HTTPException, Header
+from fastapi import FastAPI, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from neo4j import GraphDatabase
 from deep_translator import GoogleTranslator
@@ -19,8 +21,6 @@ from dotenv import load_dotenv
 import asyncio
 from fastapi import File, UploadFile
 from google.cloud import speech as gcp_speech
-from typer import prompt
-
 load_dotenv()
 
 app = FastAPI(title="FisherMen Chatbot API")
@@ -32,6 +32,25 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+BASE_DIR = Path(__file__).parent
+app.mount("/css", StaticFiles(directory=BASE_DIR / "css"), name="css")
+app.mount("/js", StaticFiles(directory=BASE_DIR / "js"), name="js")
+app.mount("/assets", StaticFiles(directory=BASE_DIR / "assets"), name="assets")
+if (BASE_DIR / "tts_audio").exists():
+    app.mount("/tts_audio", StaticFiles(directory=BASE_DIR / "tts_audio"), name="tts_audio")
+
+@app.get("/")
+async def serve_index():
+    return FileResponse(BASE_DIR / "index.html")
+
+@app.get("/settings-page")
+async def serve_settings_page():
+    return FileResponse(BASE_DIR / "settings.html")
+
+@app.get("/admin-page")
+async def serve_admin_page():
+    return FileResponse(BASE_DIR / "admin.html")
 
 # ====================== CONFIG ======================
 OLLAMA_URL    = "http://localhost:11434/api/chat"
@@ -135,6 +154,22 @@ def _apply_settings(s: dict) -> None:
 
 # Boot: apply persisted settings (if any) over the compiled defaults
 _apply_settings(_load_settings())
+
+# ====================== ADMIN AUTH ======================
+ADMIN_CONFIG_FILE = Path("admin_config.json")
+
+def _load_admin_password() -> str:
+    if not ADMIN_CONFIG_FILE.exists():
+        return "admin"
+    try:
+        config = json.loads(ADMIN_CONFIG_FILE.read_text(encoding="utf-8"))
+        return config.get("admin_password", "admin")
+    except Exception:
+        return "admin"
+
+async def require_admin(x_admin_password: str = Header(...)) -> None:
+    if x_admin_password != _load_admin_password():
+        raise HTTPException(status_code=401, detail="Invalid admin password.")
 
 # ====================== DATABASES ======================
 # neo4j_driver is initialised inside _apply_settings above
@@ -264,12 +299,6 @@ def translate(text: str, source: str, target: str) -> str:
         print(f"[TRANSLATION ERROR] {e}")
         return text
 
-
-import requests
-import re
-
-import requests
-import re
 
 def extract_database_keywords_via_llm(user_message: str) -> list:
     try:
@@ -535,8 +564,13 @@ async def login(request: LoginRequest):
 
 
 # ====================== ADMIN USER MANAGEMENT ======================
+@app.post("/admin/verify")
+async def verify_admin(_: None = Depends(require_admin)):
+    return {"status": "ok"}
+
+
 @app.get("/admin/pending-users")
-async def get_pending_users():
+async def get_pending_users(_: None = Depends(require_admin)):
     users   = _load_users()
     pending = [
         {k: v for k, v in u.items() if k != "password_hash"}
@@ -546,7 +580,7 @@ async def get_pending_users():
 
 
 @app.post("/admin/approve/{fisherman_id}")
-async def approve_user(fisherman_id: str):
+async def approve_user(fisherman_id: str, _: None = Depends(require_admin)):
     users = _load_users()
     user  = next((u for u in users if u["fishermanId"] == fisherman_id), None)
     if not user:
@@ -557,7 +591,7 @@ async def approve_user(fisherman_id: str):
 
 
 @app.post("/admin/reject/{fisherman_id}")
-async def reject_user(fisherman_id: str):
+async def reject_user(fisherman_id: str, _: None = Depends(require_admin)):
     users = _load_users()
     user  = next((u for u in users if u["fishermanId"] == fisherman_id), None)
     if not user:
@@ -804,13 +838,13 @@ async def feedback(request: FeedbackRequest, x_fisherman_id: str = Header(...)):
 
 
 @app.get("/feedbacks")
-async def get_feedbacks():
+async def get_feedbacks(_: None = Depends(require_admin)):
     return _load_feedbacks()
 
 
 # ====================== KNOWLEDGE GRAPH ADMIN ======================
 @app.get("/admin/graph/search")
-async def search_graph_nodes(q: str = ""):
+async def search_graph_nodes(q: str = "", _: None = Depends(require_admin)):
     results = []
     with neo4j_driver.session() as session:
         keywords = [w for w in q.lower().split() if len(w) > 2] if q.strip() else [""]
@@ -852,7 +886,7 @@ async def search_graph_nodes(q: str = ""):
 
 
 @app.post("/admin/graph/node")
-async def create_graph_node(request: CreateNodeRequest):
+async def create_graph_node(request: CreateNodeRequest, _: None = Depends(require_admin)):
     label = _validate_identifier(request.label)
     with neo4j_driver.session() as session:
         result = session.run(
@@ -864,7 +898,7 @@ async def create_graph_node(request: CreateNodeRequest):
 
 
 @app.put("/admin/graph/node")
-async def update_graph_node(request: UpdateNodeRequest):
+async def update_graph_node(request: UpdateNodeRequest, _: None = Depends(require_admin)):
     with neo4j_driver.session() as session:
         result = session.run(
             "MATCH (n) WHERE elementId(n) = $nid SET n += $props RETURN elementId(n) as nodeId",
@@ -877,7 +911,7 @@ async def update_graph_node(request: UpdateNodeRequest):
 
 
 @app.delete("/admin/graph/node")
-async def delete_graph_node(node_id: str):
+async def delete_graph_node(node_id: str, _: None = Depends(require_admin)):
     with neo4j_driver.session() as session:
         session.run(
             "MATCH (n) WHERE elementId(n) = $nid DETACH DELETE n",
@@ -887,7 +921,7 @@ async def delete_graph_node(node_id: str):
 
 
 @app.post("/admin/graph/relationship")
-async def create_graph_relationship(request: CreateRelationshipRequest):
+async def create_graph_relationship(request: CreateRelationshipRequest, _: None = Depends(require_admin)):
     rel_type = _validate_identifier(request.rel_type)
     with neo4j_driver.session() as session:
         result = session.run(
@@ -904,7 +938,7 @@ async def create_graph_relationship(request: CreateRelationshipRequest):
 
 
 @app.delete("/admin/graph/relationship")
-async def delete_graph_relationship(rel_id: str):
+async def delete_graph_relationship(rel_id: str, _: None = Depends(require_admin)):
     with neo4j_driver.session() as session:
         session.run(
             "MATCH ()-[r]-() WHERE elementId(r) = $rid DELETE r",
@@ -953,13 +987,13 @@ async def contribute_knowledge(request: ContributeRequest, x_fisherman_id: str =
 
 
 @app.get("/admin/contributions")
-async def get_contributions(status: str = "pending"):
+async def get_contributions(status: str = "pending", _: None = Depends(require_admin)):
     contributions = _load_contributions()
     return [c for c in contributions if c.get("status") == status]
 
 
 @app.post("/admin/contributions/review")
-async def review_contribution(contribution_id: str, action: str):
+async def review_contribution(contribution_id: str, action: str, _: None = Depends(require_admin)):
     if action not in ("approve", "reject"):
         raise HTTPException(status_code=400, detail="action must be 'approve' or 'reject'.")
     contributions = _load_contributions()
@@ -1111,13 +1145,13 @@ class SettingsRequest(BaseModel):
 
 
 @app.get("/settings")
-async def get_settings():
+async def get_settings(_: None = Depends(require_admin)):
     s = _load_settings()
     return s
 
 
 @app.post("/settings")
-async def update_settings(request: SettingsRequest):
+async def update_settings(request: SettingsRequest, _: None = Depends(require_admin)):
     data = request.dict()
     _save_settings_file(data)
     try:

@@ -1,5 +1,5 @@
 // ==================== CONFIG ====================
-const BACKEND_URL      = "http://localhost:8000";
+const BACKEND_URL      = window.location.origin === 'null' ? 'http://localhost:8000' : window.location.origin;
 let currentFishermanId = null;
 let currentChatId      = null;
 

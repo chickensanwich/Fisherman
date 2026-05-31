@@ -295,6 +295,22 @@
 </head>
 <body>
 
+<!-- Password gate -->
+<div id="auth-gate" style="position:fixed;inset:0;background:#f0f4f8;display:flex;align-items:center;justify-content:center;z-index:9999;">
+    <div style="background:#fff;border:1px solid #dde3ec;border-radius:10px;padding:36px 40px;width:340px;box-shadow:0 4px 20px rgba(0,0,0,0.1);text-align:center;">
+        <h2 style="color:#1a1a2e;margin:0 0 8px;font-size:1.3em;">Operator Access</h2>
+        <p style="color:#6b7280;font-size:0.88em;margin:0 0 20px;">Enter the admin password to access settings.</p>
+        <input type="password" id="auth-input" placeholder="Admin password"
+               style="width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:0.95em;margin-bottom:12px;box-sizing:border-box;"
+               onkeydown="if(event.key==='Enter') verifyAdminPassword()">
+        <button onclick="verifyAdminPassword()"
+                style="width:100%;padding:10px;background:#0d6efd;color:#fff;border:none;border-radius:6px;font-size:0.95em;font-weight:600;cursor:pointer;">
+            Enter
+        </button>
+        <p id="auth-error" style="color:#ef4444;font-size:0.85em;margin-top:10px;display:none;">Incorrect password. Please try again.</p>
+    </div>
+</div>
+
 <div class="page-header">
     <h1>Settings</h1>
     <a href="index.html">&larr; Back to Chat</a>
@@ -463,7 +479,44 @@
 </div>
 
 <script>
-    const API = 'http://localhost:8000';
+    const API = window.location.origin === 'null' ? 'http://localhost:8000' : window.location.origin;
+    const ADMIN_PW_KEY = 'fishermanAdminPw';
+
+    function getAdminPw() { return sessionStorage.getItem(ADMIN_PW_KEY) || ''; }
+    function adminH(extra = {}) { return { 'X-Admin-Password': getAdminPw(), ...extra }; }
+
+    async function verifyAdminPassword() {
+        const pw = document.getElementById('auth-input').value;
+        if (!pw) return;
+        try {
+            const res = await fetch(`${API}/admin/verify`, { method: 'POST', headers: { 'X-Admin-Password': pw } });
+            if (res.ok) {
+                sessionStorage.setItem(ADMIN_PW_KEY, pw);
+                document.getElementById('auth-gate').style.display = 'none';
+                initPage();
+            } else {
+                document.getElementById('auth-error').style.display = 'block';
+            }
+        } catch {
+            document.getElementById('auth-error').textContent = 'Could not reach server.';
+            document.getElementById('auth-error').style.display = 'block';
+        }
+    }
+
+    function initPage() {
+        loadSettings();
+        loadTunnelStatus();
+    }
+
+    // On load: verify any stored password, else show gate
+    (async () => {
+        const stored = sessionStorage.getItem(ADMIN_PW_KEY);
+        if (stored) {
+            const res = await fetch(`${API}/admin/verify`, { method: 'POST', headers: { 'X-Admin-Password': stored } }).catch(() => null);
+            if (res && res.ok) { document.getElementById('auth-gate').style.display = 'none'; initPage(); return; }
+        }
+        document.getElementById('auth-input').focus();
+    })();
 
     function setNeo4jMode(mode) {
         document.getElementById('neo4j-mode-local').classList.toggle('active', mode === 'local');
@@ -474,7 +527,7 @@
 
     async function loadSettings() {
         try {
-            const res = await fetch(`${API}/settings`);
+            const res = await fetch(`${API}/settings`, { headers: adminH() });
             if (!res.ok) throw new Error(await res.text());
             const s = await res.json();
             setNeo4jMode(s.neo4j_mode || 'local');
@@ -533,7 +586,7 @@
         try {
             const res = await fetch(`${API}/settings`, {
                 method:  'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: adminH({ 'Content-Type': 'application/json' }),
                 body:    JSON.stringify(payload),
             });
             if (!res.ok) {
@@ -568,9 +621,6 @@
             btn.textContent = 'Show';
         }
     }
-
-    loadSettings();
-    loadTunnelStatus();
 
     // ---- Cloudflare Tunnel ----
     let _tunnelPollTimer = null;
