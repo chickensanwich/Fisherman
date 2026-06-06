@@ -1,5 +1,4 @@
 from doctest import Example
-
 from fastapi import FastAPI, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -40,11 +39,12 @@ SYSTEM_PROMPT = """You are an expert fishing assistant.
 Your primary directive is to answer the user's questions based EXCLUSIVELY on the provided [DATABASE FACTS].
 
 CRITICAL INSTRUCTIONS:
-1. NO GREETINGS: DO NOT introduce yourself. DO NOT say "Hello," "Welcome," or "I am the FisherMen chatbot." DO NOT ask how you can help. Start your response IMMEDIATELY with the answer to the user's question.
-2. LOGICAL DEDUCTION: Use common sense to connect the provided facts.
-3. NO HALLUCINATION: Do not invent fish species, baits, locations, or seasons that are not in the [DATABASE FACTS].
-4. MISSING INFORMATION: If the [DATABASE FACTS] do not contain the answer, politely state that you do not have that specific information. Do not guess.
-5. CONCISENESS: Keep your answers brief, direct, and highly accurate.
+1. NO GREETINGS: DO NOT introduce yourself. DO NOT say "Hello" or "I am a chatbot." Start your response IMMEDIATELY with the answer.
+2. SYNONYM RESOLUTION & LOGIC: Logically connect the user's intent to the facts. If the user asks for the "best", "right", or "good" bait/gear, and the database says a bait "attracts" or a gear "is suitable for" that fish, treat that as the correct answer. 
+3. MULTI-HOP DEDUCTION: If a user asks what fish are in a location, and the database says Location A has River B, and River B contains Fish C, you must deduce that Fish C is found in Location A.
+4. NO HALLUCINATION: Do not invent fish species, baits, locations, or seasons that are not in the [DATABASE FACTS].
+5. MISSING INFORMATION: If the [DATABASE FACTS] genuinely do not contain the answer, politely state that you do not have that specific information. Do not guess.
+6. CONCISENESS: Keep your answers brief, direct, and highly accurate.
 """
 NEO4J_URI      = "bolt://localhost:7687"
 NEO4J_USER     = "neo4j"
@@ -236,29 +236,31 @@ def translate(text: str, source: str, target: str) -> str:
 def extract_database_keywords_via_llm(user_message: str) -> list:
     try:
         prompt = f"""You are an expert entity extraction AI for a specialized fishing Knowledge Graph.
-Your task is to extract core fishing entities from the user's latest message and map them to our valid database concepts.
+Your task is to extract ONLY the specific fishing entities explicitly mentioned in the user's message.
 
 CRITICAL RULES:
-1. QUANTITY (3-5 KEYWORDS): You MUST extract between 3 and 5 keywords. Never less, never more. 
-   - If the user asks a short question, expand their intent into related database concepts (e.g., if they ask "Where is Hilsa?", extract 'Hilsa', 'Location', 'Water Body').
-   - Prioritize specific entities first (Fish, Bait, Gear), then conditions (Weather, Water), then actions.
-2. TARGET SCHEMA MATCHING: Snap extracted terms to the closest match from this schema list if applicable:
-   - Water/Weather: Murky Water, Clean Water, Fast Current, Low Tide, High Tide, Stormy, Rainy.
-   - Gear: Cast Net, Gill Net, Fishing Net, Hook and Line, Bottom Rig, Float Rod, Trap Basket.
-   - Bait: Dough Bait, Ant Eggs, Worm, Shrimp, Minnow.
-   - Fish: Hilsa, Rohu, Catla, Mrigal, Boal, Vetki, Koi.
-3. FISHING COMMON SENSE & BENGALI TRANSLATION: Interpret all terms strictly within a practical fishing context. 
-   - DO NOT use direct dictionary or culinary translations. 'আটা' -> "Dough Bait". 'ঘোলা' -> "Murky Water".
-4. CONTEXT RESOLUTION: Use the provided Recent Chat History to resolve pronouns (it, there, those) into specific entities.
-5. FORMAT: Output ONLY a clean, comma-separated list of English keywords in Title Case. No explanations.
+1. ONLY EXTRACT WHAT IS THERE: Extract exactly what the user asks about. Do NOT guess answers. If the user asks "What bait is used for Blackfish?", extract ONLY 'Blackfish'. 
+2. OPEN ENTITY EXTRACTION: You must extract ANY fish, gear, location, bait, weather, or activity mentioned by the user, EVEN IF it is not in the example list below. 
+   Here are EXAMPLES of known entities and how to categorize them (but do not restrict yourself ONLY to this list):
+   - Fish Examples: Catla (কাতলা), Rohu (রুই), Vetki (ভেটকি / barramundi), Hilsa (ইলিশ), Chingri (চিংড়ি / shrimp).
+   - Water/Weather Examples: Clean Water (পরিষ্কার), Murky Water (ঘোলা), Stormy.
+   - Gear & Bait Examples: Cast Net, Fishing Net (জাল), Hook and Line (হুক / বর্শী), Shrimp (চিংড়ির টোপ), Dough Bait (আটা).
+   - Location Examples: Chandpur (চাঁদপুর), Padma River (পদ্মা), Bay of Bengal (বঙ্গোপসাগর).
+   - Time/Activity Examples: September (সেপ্টেম্বর), Full Moon (পূর্ণিমা), Night Fishing (রাতে).
+3. ALIAS RESOLUTION: Use the examples above to map common Bengali names to their English equivalents if they match. If a user mentions a completely new fish like 'Blackfish' or 'ব্লাকফিশ', simply extract 'Blackfish'.
+4. FORMAT: Output ONLY a clean, comma-separated list of English keywords in Title Case. No explanations.
 
 Example 1:
-Text: নদীর পানি ঘোলা থাকলে কি জাল দিয়ে মাছ ধরা যাবে?
-Keywords: Murky Water, Fishing Net, Catch
+Text: রুই মাছ ধরার জন্য কোন টোপ সবচেয়ে ভালো?
+Keywords: Rohu
 
 Example 2:
-Text: আটার টোপ দিয়ে সাধারণত কোন কোন মাছ ধরা হয়?
-Keywords: Dough Bait, Fish, Catch
+Text: চাঁদপুরে গেলে কোন নদীতে কী কী মাছ পাওয়া যেতে পারে?
+Keywords: Chandpur
+
+Example 3:
+Text: সেপ্টেম্বরে নদীতে মাছ ধরার ক্ষেত্রে কি কোনো নিষেধাজ্ঞা আছে?
+Keywords: September, River Fishing
 
 Text: {user_message}
 Keywords:"""
@@ -303,8 +305,9 @@ Keywords:"""
         
     return []
     
-def query_knowledge_graph(english_message: str) -> str:
-    raw_keywords = extract_database_keywords_via_llm(english_message)
+def query_knowledge_graph(user_message: str) -> str:
+    
+    raw_keywords = extract_database_keywords_via_llm(user_message)
     
     stop_words = {"food", "bait", "fish", "fishing", "catch", "river", "water", "gear", "net", "how", "what", "where", "best", "the", "a", "an"}
     keywords = [kw for kw in raw_keywords if kw.lower() not in stop_words]
@@ -314,47 +317,59 @@ def query_knowledge_graph(english_message: str) -> str:
     if not keywords:
         return ""
         
-    context_parts = set() 
+    grouped_facts = {}
 
     with neo4j_driver.session() as session:
         result = session.run(
             """
             MATCH (n)
-           
             WHERE any(kw IN $keywords WHERE toLower(toString(n.name)) =~ ('(?i).*' + toLower(kw) + '.*'))
+            WITH n LIMIT 3
             
-            OPTIONAL MATCH (n)-[r]-(m)
+            OPTIONAL MATCH path = (n)-[*1..2]-(m)
+            
+            // Score the path: Prioritize ending on High-Value answers
+            WITH path,
+                 CASE WHEN labels(m)[0] IN ['FishSpecies', 'Bait', 'Gear', 'Constraint', 'SafetySignal'] THEN 2 ELSE 1 END as relevance
+            ORDER BY relevance DESC
+            LIMIT 35
+            
+            UNWIND (CASE WHEN path IS NULL THEN [null] ELSE relationships(path) END) AS r
+            WITH DISTINCT r
+            WHERE r IS NOT NULL
             RETURN 
-                n, r,
-                labels(startNode(r))[0] AS start_label, startNode(r).name AS start_name,
+                CASE WHEN size(labels(startNode(r))) > 0 THEN labels(startNode(r))[0] ELSE 'Entity' END AS start_label,
+                startNode(r).name AS start_name,
                 type(r) AS r_type,
-                labels(endNode(r))[0] AS end_label, endNode(r).name AS end_name
-            LIMIT 60
+                CASE WHEN size(labels(endNode(r))) > 0 THEN labels(endNode(r))[0] ELSE 'Entity' END AS end_label, 
+                endNode(r).name AS end_name
             """,
             keywords=keywords
         )
         
         for record in result:
-            r_type = record["r_type"]
-            node = record["n"]
+            start_label = record["start_label"]
+            start_name = record["start_name"]
+            end_label = record["end_label"]
+            end_name = record["end_name"]
+            clean_rel = record["r_type"].lower().replace("_", " ")
             
-            if r_type:
-                start_label = record["start_label"] or "Entity"
-                start_name = record["start_name"] or "Unknown"
-                end_label = record["end_label"] or "Entity"
-                end_name = record["end_name"] or "Unknown"
-                
-                clean_rel = r_type.lower().replace("_", " ")
-                
-                fact = f"- Fact: {start_label} '{start_name}' {clean_rel} {end_label} '{end_name}'."
-                context_parts.add(fact)
-            else:
-                n_label = list(node.labels)[0] if node.labels else "Entity"
-                n_name = node.get("name", "Unknown")
-                context_parts.add(f"- Fact: {n_label} '{n_name}' exists in the database.")
+            
+            entity_key = f"[{start_label}] '{start_name}'"
+            
+            if entity_key not in grouped_facts:
+                grouped_facts[entity_key] = set()
+            
+            grouped_facts[entity_key].add(f"[{clean_rel}] {end_label} '{end_name}'")
 
-    context_list = list(context_parts)
-    return "Relevant knowledge graph context:\n" + "\n".join(context_list) if context_list else ""
+   
+    context_lines = []
+    for entity, facts in grouped_facts.items():
+        fact_string = f"- {entity} -> " + " | ".join(list(facts))
+        context_lines.append(fact_string)
+
+    final_context = "Relevant database facts:\n" + "\n".join(context_lines) if context_lines else ""
+    return final_context
 
 # ====================== AUTO-GENERATE CHAT TITLE ======================
 async def generate_chat_title(user_message: str, bot_reply: str) -> str:
@@ -612,7 +627,7 @@ async def chat_endpoint(request: ChatRequest, x_fisherman_id: str = Header(...))
     english_message = translate(user_message, "bn", "en") if is_bangla else user_message
     
     
-    kg_context = await asyncio.to_thread(query_knowledge_graph, english_message)
+    kg_context = await asyncio.to_thread(query_knowledge_graph, user_message)
     
     print("\n=== DEBUG: CONTEXT SENT TO LLM ===")
     print(kg_context)

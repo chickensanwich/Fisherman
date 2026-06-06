@@ -58,5 +58,75 @@
     "context": "\u0987\u09b2\u09bf\u09b6 \u09ae\u09be\u099b \u09aa\u09a6\u09cd\u09ae\u09be \u09a8\u09a6\u09c0\u09a4\u09c7 \u09ad\u09be\u09b2\u09cb \u09aa\u09be\u0993\u09af\u09bc\u09be \u09af\u09be\u09af\u09bc",
     "status": "rejected",
     "submitted_at": "2026-05-22T07:23:23.131346+00:00"
+  },
+  {
+    "id": "contrib_1780561225889",
+    "fishermanId": "123",
+    "subject": "\u09ac\u09cd\u09b2\u09be\u0995\u09ab\u09bf\u09b6",
+    "relation": "\u09aa\u09be\u0993\u09df\u09be_\u09af\u09be\u09df",
+    "object": "\u0987\u09df\u09be\u09b0\u09b0\u09be \u09a8\u09a6\u09c0\u09a4\u09c7",
+    "context": "",
+    "status": "approved",
+    "submitted_at": "2026-06-04T08:20:25.889402+00:00"
+  },
+  {
+    "id": "contrib_1780561432736",
+    "fishermanId": "123",
+    "subject": "blackfish",
+    "relation": "FOUND_IN",
+    "object": "yarra river",
+    "context": "",
+    "status": "approved",
+    "submitted_at": "2026-06-04T08:23:52.736858+00:00"
+  },
+  {
+    "id": "contrib_1780562401764",
+    "fishermanId": "123",
+    "subject": "Murray cod",
+    "relation": "FOUND_IN",
+    "object": "yarra river",
+    "context": "",
+    "status": "approved",
+    "submitted_at": "2026-06-04T08:40:01.764938+00:00"
+  },
+  {
+    "id": "contrib_1780563503684",
+    "fishermanId": "123",
+    "subject": "\u0988\u09b2",
+    "relation": "FOUND_IN",
+    "object": "\u0987\u09df\u09be\u09b0\u09b0\u09be \u09a8\u09a6\u09c0\u09a4\u09c7",
+    "context": "",
+    "status": "approved",
+    "submitted_at": "2026-06-04T08:58:23.684695+00:00"
+  },
+  {
+    "id": "contrib_1780565390103",
+    "fishermanId": "123",
+    "subject": "Australian Grayling",
+    "relation": "IS_FOUND_IN",
+    "object": "Yarra river",
+    "context": "",
+    "status": "approved",
+    "submitted_at": "2026-06-04T09:29:50.103891+00:00"
+  },
+  {
+    "id": "contrib_1780565492129",
+    "fishermanId": "123",
+    "subject": "EEL",
+    "relation": "IS_CAUGHT_IN",
+    "object": "yarra river",
+    "context": "",
+    "status": "approved",
+    "submitted_at": "2026-06-04T09:31:32.129518+00:00"
+  },
+  {
+    "id": "contrib_1780567682341",
+    "fishermanId": "123",
+    "subject": "Salmon fish",
+    "relation": "IS_FOUND_IN",
+    "object": "Meghna river",
+    "context": "",
+    "status": "approved",
+    "submitted_at": "2026-06-04T10:08:02.341991+00:00"
   }
 ]
